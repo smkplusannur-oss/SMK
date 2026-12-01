@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="emerald">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SMK Plus An-Nuur — Sistem Manajemen Sekolah</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <!-- Background Ambient & Watermark Logo Transparan -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="watermark-wrap" id="watermark-wrap">
+      <div id="watermark-logo"></div>
+    </div>
+  </div>
+
+  <!-- Lock Screen -->
+  <div id="lock-screen" class="lock-screen hidden">
+    <div class="glass-card lock-card">
+      <div id="lock-logo" class="lock-logo"></div>
+      <h2 id="lock-user-name">Azi Ahmad Fauzan, S.Pd.</h2>
+      <p id="lock-user-role" class="text-muted">Staf Divisi Keuangan • SMK Plus An-Nuur</p>
+      <button id="btn-unlock" class="btn btn-primary w-full mt-4">Masuk Kembali ke Dashboard</button>
+    </div>
+  </div>
+
+  <!-- Main App Shell (Full Viewport) -->
+  <div id="app-shell" class="app-shell">
+    <!-- Top Floating Glass Header -->
+    <header class="glass-panel top-header">
+      <div class="brand-group" id="brand-home" title="Kembali ke Dashboard">
+        <div id="header-logo" class="header-logo"></div>
+        <div class="brand-text">
+          <div class="brand-title">
+            <span>SMK PLUS AN-NUUR</span>
+            <span class="badge-pill">SUKARAME</span>
+          </div>
+          <div class="brand-sub">FITRAH <span>◈</span> KARYA</div>
+        </div>
+      </div>
+
+      <button id="btn-open-search" class="search-trigger">
+        <span>🔍 Cari menu atau fitur...</span>
+        <kbd>Ctrl+K</kbd>
+      </button>
+
+      <div class="header-actions">
+        <div class="popover-wrapper">
+          <button id="btn-watermark-toggle" class="icon-btn" title="Atur Transparansi Logo Latar">🖼️</button>
+          <div id="watermark-popover" class="glass-panel popover hidden">
+            <div class="popover-header">
+              <span>Transparansi Logo</span>
+              <strong id="watermark-val">14%</strong>
+            </div>
+            <input type="range" id="watermark-slider" min="0" max="35" value="14" />
+          </div>
+        </div>
+
+        <button id="btn-theme-toggle" class="icon-btn" title="Ganti Nuansa Warna">🎨</button>
+
+        <div class="popover-wrapper">
+          <button id="btn-notif-toggle" class="icon-btn" title="Notifikasi">
+            🔔 <span id="notif-badge" class="notif-badge">0</span>
+          </button>
+          <div id="notif-popover" class="glass-panel popover notif-popover hidden">
+            <div class="popover-header">
+              <strong>Notifikasi Terpadu</strong>
+              <button id="btn-mark-read" class="link-btn">Tandai dibaca</button>
+            </div>
+            <div id="notif-list" class="notif-list"></div>
+          </div>
+        </div>
+
+        <button id="btn-sound-toggle" class="icon-btn" title="Suara Interaksi">🔊</button>
+        <button id="btn-fullscreen" class="icon-btn" title="Layar Penuh">⛶</button>
+
+        <div id="user-profile-pill" class="user-pill" title="Buka Profil Saya">
+          <div id="header-avatar" class="avatar-circle">AF</div>
+          <div class="user-meta">
+            <strong id="header-user-name">Azi Ahmad Fauzan, S.Pd.</strong>
+            <small id="header-user-role">Staf Divisi Keuangan</small>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Workspace Utama -->
+    <main id="main-workspace" class="main-workspace">
+      <!-- View: Dashboard -->
+      <section id="view-dashboard" class="view-section active">
+        <!-- Split Hero Bento Grid -->
+        <div class="hero-grid">
+          <!-- Kiri 65%: Carousel Pengumuman -->
+          <div class="glass-panel hero-carousel" id="hero-carousel">
+            <div class="carousel-top">
+              <div class="carousel-tags">
+                <span id="slide-tag" class="tag-amber">Info</span>
+                <span id="slide-date" class="text-muted">📅 s.d. 5 Nov 2026</span>
+              </div>
+              <div class="carousel-controls">
+                <span id="slide-counter" class="counter-pill">4 / 5</span>
+                <button id="btn-slide-play" class="mini-btn" title="Jeda/Putar">⏸</button>
+                <button id="btn-slide-prev" class="mini-btn" title="Sebelumnya"></button>
+                <button id="btn-slide-next" class="mini-btn" title="Berikutnya"></button>
+              </div>
+            </div>
+
+            <div class="carousel-body">
+              <h1 id="slide-title">PELAKSANAAN TKA</h1>
+              <p id="slide-desc">Pelaksanaan TKA (gelombang 2 mulai Senin 2 Nov s.d. Kamis 5 Nov). Waktu pelaksanaan 07:00 s.d. 09:00.</p>
+            </div>
+
+            <div class="carousel-bottom">
+              <button id="btn-slide-detail" class="btn btn-amber-soft">✨ Klik untuk detail</button>
+              <div id="slide-dots" class="slide-dots"></div>
+            </div>
+          </div>
+
+          <!-- Kanan 35%: Status Hari Ini & Akses Cepat -->
+          <div class="glass-panel status-widget">
+            <div class="status-top">
+              <span class="tag-emerald">Status Hari Ini</span>
+              <span id="sync-indicator" class="sync-badge">● Tersinkron</span>
+            </div>
+            <div class="clock-block">
+              <div id="live-clock" class="live-clock">00:00:00</div>
+              <div id="live-date" class="text-muted">Selasa, 1 Desember 2026</div>
+            </div>
+            <div class="agenda-box">
+              <div>
+                <small class="text-muted">Ringkasan Sinkronisasi</small>
+                <div id="widget-agenda-text" class="agenda-title">TKA Gel. 2 & Verifikasi SPJ</div>
+              </div>
+              <span id="widget-presensi-badge" class="tag-emerald">98.5% Hadir</span>
+            </div>
+            <div class="quick-trio">
+              <button class="quick-btn" data-nav="profil">👤<span>Profil Saya</span></button>
+              <button class="quick-btn" data-module="kalender">📅<span>Kalender</span></button>
+              <button class="quick-btn" data-module="buku-tamu">📖<span>Buku Tamu</span></button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Shortcut Saya (12 Modul Terpisah) -->
+        <div class="glass-panel shortcut-section">
+          <div class="shortcut-header">
+            <div>
+              <h2>Shortcut Saya</h2>
+              <small class="text-muted"><span id="shortcut-count">12</span> menu • tersinkron otomatis lintas modul</small>
+            </div>
+            <div class="shortcut-tools">
+              <div class="filter-tabs" id="category-tabs">
+                <button class="tab-btn active" data-cat="all">Semua</button>
+                <button class="tab-btn" data-cat="akademik">Akademik</button>
+                <button class="tab-btn" data-cat="administrasi">Administrasi</button>
+                <button class="tab-btn" data-cat="layanan">Layanan</button>
+              </div>
+              <button id="btn-customize-shortcut" class="btn btn-outline">⚙️ Atur</button>
+            </div>
+          </div>
+
+          <div id="shortcut-grid" class="shortcut-grid"></div>
+        </div>
+      </section>
+
+      <!-- View: Halaman Modul / Profil / Kalender Akademik -->
+      <section id="view-module" class="view-section hidden">
+        <div class="glass-panel module-container">
+          <div class="module-topbar">
+            <button id="btn-back-dashboard" class="btn btn-outline">← Kembali ke Dashboard</button>
+            <div class="module-heading">
+              <h2 id="module-title">Judul Modul</h2>
+              <p id="module-subtitle" class="text-muted">Deskripsi modul</p>
+            </div>
+            <span class="sync-badge">● Auto-Sync Aktif</span>
+          </div>
+          <div id="module-content" class="module-content"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Bottom Glass Dock -->
+    <nav class="glass-panel bottom-dock">
+      <button class="dock-item active" data-nav="dashboard">⊞ Dashboard</button>
+      <button class="dock-item" data-nav="profil">👤 Profil Saya</button>
+      <button class="dock-item" data-module="kalender">📅 Kalender Akademik</button>
+      <button class="dock-item" data-module="buku-tamu">📖 Buku Tamu</button>
+      <div class="dock-divider"></div>
+      <button id="btn-focus-mode" class="dock-item">👁️ Tutup Semua</button>
+      <button id="btn-logout" class="dock-item danger">↪ Keluar</button>
+    </nav>
+  </div>
+
+  <!-- Modal Global (Detail Pengumuman, Atur Shortcut, Command Palette) -->
+  <div id="global-modal" class="modal-backdrop hidden">
+    <div class="glass-panel modal-box">
+      <div class="modal-header">
+        <h3 id="modal-title">Judul Modal</h3>
+        <button id="btn-close-modal" class="mini-btn">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
