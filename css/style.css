@@ -695,7 +695,7 @@ input, select, textarea {
   flex-shrink: 0;
 }
 
-/* Popover, Modal & Toast — Layer Paling Depan & Latar Solid-Glass Jelas */
+/* Popover, Modal & Toast — Layer Paling Depan & Lebar Penuh Tanpa Terjepit */
 .popover-wrapper {
   position: relative;
   z-index: 60;
@@ -705,6 +705,7 @@ input, select, textarea {
   top: 46px;
   right: 0;
   width: 260px;
+  max-width: none;
   padding: 14px;
   z-index: 100;
   background: rgba(5, 30, 26, 0.96);
@@ -727,6 +728,8 @@ input, select, textarea {
   align-items: center;
   margin-bottom: 10px;
   font-size: 0.82rem;
+  gap: 10px;
+  white-space: nowrap;
 }
 .link-btn {
   background: none;
@@ -1275,8 +1278,9 @@ input, select, textarea {
     flex-shrink: 0;
   }
 
-  /* Popup Notifikasi di HP */
-  .notif-popover {
+  /* Popup Notifikasi & Transparansi Logo di HP */
+  .notif-popover,
+  #watermark-popover {
     position: fixed;
     top: 62px;
     left: 12px;
