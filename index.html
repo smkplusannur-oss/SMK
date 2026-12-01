@@ -19,13 +19,26 @@
     </div>
   </div>
 
-  <!-- Lock Screen -->
-  <div id="lock-screen" class="lock-screen hidden">
+  <!-- Login Screen (Admin & Guru) -->
+  <div id="lock-screen" class="lock-screen">
     <div class="glass-card lock-card">
       <div id="lock-logo" class="lock-logo"></div>
-      <h2 id="lock-user-name">Azi Ahmad Fauzan, S.Pd.</h2>
-      <p id="lock-user-role" class="text-muted">Staf Divisi Keuangan • SMK Plus An-Nuur</p>
-      <button id="btn-unlock" class="btn btn-primary w-full mt-4">Masuk Kembali ke Dashboard</button>
+      <h2>SMK Plus An-Nuur</h2>
+      <p class="text-muted">Masuk menggunakan akun Administrator atau Guru</p>
+      <form id="form-login" class="mt-4" style="text-align:left">
+        <div class="form-group">
+          <label>Username</label>
+          <input type="text" id="login-username" required placeholder="Masukkan username..." />
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="login-password" required placeholder="Masukkan password..." />
+        </div>
+        <button type="submit" class="btn btn-primary w-full mt-4">Masuk ke Sistem</button>
+      </form>
+      <small class="text-muted" style="display:block;margin-top:12px">
+        Default Admin: <strong>admin</strong> / <strong>admin123</strong>
+      </small>
     </div>
   </div>
 
@@ -105,8 +118,8 @@
               <div class="carousel-controls">
                 <span id="slide-counter" class="counter-pill">4 / 5</span>
                 <button id="btn-slide-play" class="mini-btn" title="Jeda/Putar">⏸</button>
-                <button id="btn-slide-prev" class="mini-btn" title="Sebelumnya"></button>
-                <button id="btn-slide-next" class="mini-btn" title="Berikutnya"></button>
+                <button id="btn-slide-prev" class="mini-btn" title="Sebelumnya">‹</button>
+                <button id="btn-slide-next" class="mini-btn" title="Berikutnya">›</button>
               </div>
             </div>
 
@@ -190,6 +203,7 @@
       <button class="dock-item" data-nav="profil">👤 Profil Saya</button>
       <button class="dock-item" data-module="kalender">📅 Kalender Akademik</button>
       <button class="dock-item" data-module="buku-tamu">📖 Buku Tamu</button>
+      <button id="dock-admin-users" class="dock-item hidden" data-module="data-pegawai">🔐 Kelola Akun Guru</button>
       <div class="dock-divider"></div>
       <button id="btn-focus-mode" class="dock-item">👁️ Tutup Semua</button>
       <button id="btn-logout" class="dock-item danger">↪ Keluar</button>
