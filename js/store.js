@@ -1,5 +1,5 @@
 const GOOGLE_SHEET_API_URL = 'https://script.google.com/macros/s/AKfycbzG58yjqj7FaI_q6pM2o2DUmgwuGKFC2Bc8mfZSd4uudGst7gYX0PCx5HsyxGospVue3A/exec';
-const STORAGE_KEY = 'smk_annuur_portal_v2';
+const STORAGE_KEY = 'smk_annuur_portal_v3';
 const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('smk_annuur_sync') : null;
 
 export const SCHOOL_LOGO_SVG = `
@@ -14,10 +14,21 @@ export const SCHOOL_LOGO_SVG = `
   <text x="100" y="164" text-anchor="middle" fill="#0F172A" font-size="8" font-weight="800">KEC. SUKARAME</text>
 </svg>`;
 
+const ADMIN_DEFAULT = {
+  id: 1,
+  nama: 'Administrator Sekolah',
+  jabatan: 'Admin Sistem & Operator',
+  role: 'admin',
+  username: 'admin',
+  password: 'admin123',
+  status: 'Hadir'
+};
+
 const DEFAULT_STATE = {
   theme: 'emerald',
   watermarkOpacity: 14,
   soundEnabled: true,
+  currentUser: null,
   user: {
     name: 'Azi Ahmad Fauzan, S.Pd.',
     email: 'azifauzan71@guru.smk.belajar.id',
@@ -108,10 +119,11 @@ const DEFAULT_STATE = {
     { id: 1, pengirim: 'Siswa Kelas XI RPL', kategori: 'Sarana Prasarana', isi: 'Penambahan titik Wi-Fi di area gazebo perpustakaan.', balasan: 'Sudah masuk agenda pengadaan bulan ini.' }
   ],
   dataPegawai: [
-    { id: 1, nama: 'Azi Ahmad Fauzan, S.Pd.', jabatan: 'Staf Divisi Keuangan', status: 'Hadir' },
-    { id: 2, nama: 'Ustd. Ihah Muplihah, S.Ag.', jabatan: 'Guru PAI', status: 'Tugas Luar' },
-    { id: 3, nama: 'Nenden Kartika, S.Pd.', jabatan: 'Wali Kelas X TKJ 1', status: 'Hadir' },
-    { id: 4, nama: 'Nazarudin, S.Kom.', jabatan: 'Kepala Lab Komputer', status: 'Hadir' }
+    structuredClone(ADMIN_DEFAULT),
+    { id: 2, nama: 'Azi Ahmad Fauzan, S.Pd.', jabatan: 'Staf Divisi Keuangan', role: 'guru', username: 'azifauzan', password: '123', status: 'Hadir' },
+    { id: 3, nama: 'Ustd. Ihah Muplihah, S.Ag.', jabatan: 'Guru PAI', role: 'guru', username: 'ihah', password: '123', status: 'Tugas Luar' },
+    { id: 4, nama: 'Nenden Kartika, S.Pd.', jabatan: 'Wali Kelas X TKJ 1', role: 'guru', username: 'nenden', password: '123', status: 'Hadir' },
+    { id: 5, nama: 'Nazarudin, S.Kom.', jabatan: 'Kepala Lab Komputer', role: 'guru', username: 'nazarudin', password: '123', status: 'Hadir' }
   ],
   rapat: [
     { id: 1, judul: 'Evaluasi Keuangan & Persiapan PAS', tanggal: '2026-12-01', pimpinan: 'Kepala Sekolah', notulensi: 'Segera finalisasi anggaran penggandaan soal PAS.' }
@@ -125,11 +137,24 @@ const DEFAULT_STATE = {
 let state = loadState();
 const listeners = new Set();
 
+function ensureAdminExists(targetState) {
+  if (!Array.isArray(targetState.dataPegawai)) {
+    targetState.dataPegawai = [];
+  }
+  const hasAdmin = targetState.dataPegawai.some(
+    (p) => p.role === 'admin' || String(p.username).toLowerCase() === 'admin'
+  );
+  if (!hasAdmin) {
+    targetState.dataPegawai.unshift(structuredClone(ADMIN_DEFAULT));
+  }
+}
+
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return structuredClone(DEFAULT_STATE);
-    return { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) };
+    const parsed = raw ? { ...structuredClone(DEFAULT_STATE), ...JSON.parse(raw) } : structuredClone(DEFAULT_STATE);
+    ensureAdminExists(parsed);
+    return parsed;
   } catch {
     return structuredClone(DEFAULT_STATE);
   }
@@ -139,6 +164,10 @@ export function getState() {
   return state;
 }
 
+export function isAdmin() {
+  return state.currentUser?.role === 'admin';
+}
+
 export async function pullFromGoogleSheets() {
   if (!GOOGLE_SHEET_API_URL.startsWith('http')) return;
   try {
@@ -146,6 +175,7 @@ export async function pullFromGoogleSheets() {
     const json = await res.json();
     if (json.status === 'ok' && json.data) {
       Object.assign(state, json.data);
+      ensureAdminExists(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       listeners.forEach((fn) => fn(state));
       showToast('Data tersinkron dengan Google Sheets');
@@ -171,6 +201,7 @@ export async function pushToGoogleSheets() {
 
 export function updateState(mutator, notifyMessage = '') {
   mutator(state);
+  ensureAdminExists(state);
   localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   if (channel) channel.postMessage({ type: 'SYNC_STATE', state });
   listeners.forEach((fn) => fn(state));
@@ -198,6 +229,7 @@ if (channel) {
   channel.onmessage = (event) => {
     if (event.data?.type === 'SYNC_STATE') {
       state = event.data.state;
+      ensureAdminExists(state);
       listeners.forEach((fn) => fn(state));
     }
   };

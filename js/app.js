@@ -1,4 +1,4 @@
-import { SCHOOL_LOGO_SVG, getState, updateState, subscribe, playClickSound, pullFromGoogleSheets } from './store.js';
+import { SCHOOL_LOGO_SVG, getState, updateState, subscribe, playClickSound, pullFromGoogleSheets, isAdmin } from './store.js';
 import * as Kalender from './modules/kalender.js';
 import * as AgendaGuru from './modules/agenda-guru.js';
 import * as IzinTugas from './modules/izin-tugas.js';
@@ -51,13 +51,25 @@ function renderAll() {
   if (wmVal) wmVal.textContent = `${s.watermarkOpacity}%`;
   if (wmSlider) wmSlider.value = s.watermarkOpacity;
 
-  // Profil User di Header & Lock Screen
-  const initials = s.user.name.split(' ').slice(0, 2).map((n) => n[0]).join('');
-  document.getElementById('header-avatar').textContent = initials;
-  document.getElementById('header-user-name').textContent = s.user.name;
-  document.getElementById('header-user-role').textContent = s.user.role;
-  document.getElementById('lock-user-name').textContent = s.user.name;
-  document.getElementById('lock-user-role').textContent = `${s.user.role} • SMK Plus An-Nuur`;
+  // Tampilkan atau sembunyikan layar login sesuai status sesi
+  const lockScreen = document.getElementById('lock-screen');
+  if (lockScreen) {
+    lockScreen.classList.toggle('hidden', Boolean(s.currentUser));
+  }
+
+  // Profil User aktif di Header
+  const activeAccount = s.currentUser || s.user;
+  const initials = activeAccount.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase();
+  document.getElementById('header-avatar').textContent = initials || 'U';
+  document.getElementById('header-user-name').textContent = activeAccount.name;
+  document.getElementById('header-user-role').textContent =
+    activeAccount.role === 'admin' ? '🛡️ ADMINISTRATOR' : (activeAccount.jabatan || activeAccount.role);
+
+  // Tombol Dock Khusus Admin
+  const adminDockBtn = document.getElementById('dock-admin-users');
+  if (adminDockBtn) {
+    adminDockBtn.classList.toggle('hidden', !isAdmin());
+  }
 
   // Widget Status Sinkron
   const pct = PresensiSiswa.calcPresensiPct(s);
@@ -74,6 +86,11 @@ function renderAll() {
 
   renderCarousel();
   renderShortcuts();
+
+  // Jika modul Data Pegawai sedang terbuka dan sesi berubah, render ulang hak aksesnya
+  if (activeModuleId === 'data-pegawai') {
+    DataPegawai.render(document.getElementById('module-content'));
+  }
 }
 
 function renderCarousel() {
@@ -135,7 +152,7 @@ function openModule(id) {
   document.getElementById('view-dashboard').classList.replace('active', 'hidden');
   document.getElementById('view-module').classList.replace('hidden', 'active');
   document.getElementById('module-title').textContent = `${mod.meta.icon} ${mod.meta.title}`;
-  document.getElementById('module-subtitle').textContent = `Modul ${mod.meta.title} — Terhubung ke Reactive Store SMK Plus An-Nuur`;
+  document.getElementById('module-subtitle').textContent = `Modul ${mod.meta.title} — Terhubung ke Google Sheets SMK Plus An-Nuur`;
   mod.render(document.getElementById('module-content'));
   updateDockState(id);
 }
@@ -143,27 +160,37 @@ function openModule(id) {
 function openProfilView() {
   activeModuleId = 'profil';
   const s = getState();
+  const activeAccount = s.currentUser || s.user;
   document.getElementById('view-dashboard').classList.replace('active', 'hidden');
   document.getElementById('view-module').classList.replace('hidden', 'active');
   document.getElementById('module-title').textContent = '👤 Profil Saya';
-  document.getElementById('module-subtitle').textContent = 'Perubahan otomatis tersinkron ke bilah atas & layar kunci';
+  document.getElementById('module-subtitle').textContent = `Akun aktif: ${activeAccount.username || '-'} (${isAdmin() ? 'Administrator' : 'Guru / Staf'})`;
   const body = document.getElementById('module-content');
   body.innerHTML = `
     <form id="form-profil" class="sub-card" style="max-width:520px">
-      <div class="form-group"><label>Nama Lengkap & Gelar</label><input type="text" name="name" value="${s.user.name}" required /></div>
-      <div class="form-group"><label>Email Belajar.id</label><input type="email" name="email" value="${s.user.email}" required /></div>
-      <div class="form-group"><label>Jabatan / Divisi</label><input type="text" name="role" value="${s.user.role}" required /></div>
-      <div class="form-group"><label>Unit Kerja</label><input type="text" name="unit" value="${s.user.unit}" required /></div>
-      <button type="submit" class="btn btn-primary w-full">Simpan & Sinkronkan Profil</button>
+      <div class="form-group"><label>Nama Lengkap & Gelar</label><input type="text" name="name" value="${activeAccount.name}" required /></div>
+      <div class="form-group"><label>Jabatan / Divisi</label><input type="text" name="role" value="${activeAccount.jabatan || activeAccount.role}" required /></div>
+      <div class="form-group"><label>Username Login</label><input type="text" value="${activeAccount.username || '-'}" disabled /></div>
+      <div class="form-group"><label>Role Sistem</label><input type="text" value="${isAdmin() ? 'Administrator (Akses Penuh)' : 'Guru / Staf'}" disabled /></div>
+      <button type="submit" class="btn btn-primary w-full">Simpan Perubahan Profil</button>
     </form>`;
   body.querySelector('#form-profil').onsubmit = (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
+    const newName = fd.get('name');
+    const newJabatan = fd.get('role');
     updateState((st) => {
-      st.user.name = fd.get('name');
-      st.user.email = fd.get('email');
-      st.user.role = fd.get('role');
-      st.user.unit = fd.get('unit');
+      st.user.name = newName;
+      st.user.role = newJabatan;
+      if (st.currentUser) {
+        st.currentUser.name = newName;
+        st.currentUser.jabatan = newJabatan;
+        const peg = st.dataPegawai.find((p) => p.id === st.currentUser.id);
+        if (peg) {
+          peg.nama = newName;
+          peg.jabatan = newJabatan;
+        }
+      }
     }, 'Profil berhasil disinkronkan');
   };
   updateDockState('profil');
@@ -197,6 +224,44 @@ function bindEvents() {
   document.getElementById('brand-home').onclick = showDashboard;
   document.getElementById('btn-back-dashboard').onclick = showDashboard;
   document.getElementById('user-profile-pill').onclick = openProfilView;
+
+  // Login Multi-Role (Administrator & Guru)
+  document.getElementById('form-login').onsubmit = (e) => {
+    e.preventDefault();
+    const uname = document.getElementById('login-username').value.trim().toLowerCase();
+    const pass = document.getElementById('login-password').value;
+    const found = getState().dataPegawai.find(
+      (p) => String(p.username || '').toLowerCase() === uname && String(p.password || '') === pass
+    );
+
+    if (!found) {
+      alert('Username atau Password salah! Hubungi Administrator sekolah.');
+      return;
+    }
+
+    playClickSound();
+    updateState((st) => {
+      st.currentUser = {
+        id: found.id,
+        name: found.nama,
+        jabatan: found.jabatan,
+        role: found.role || 'guru',
+        username: found.username
+      };
+      st.user.name = found.nama;
+      st.user.role = found.jabatan;
+    }, `Selamat datang, ${found.nama}`);
+    e.target.reset();
+    showDashboard();
+  };
+
+  // Logout
+  document.getElementById('btn-logout').onclick = () => {
+    playClickSound();
+    updateState((st) => {
+      st.currentUser = null;
+    }, 'Anda telah keluar dari sesi');
+  };
 
   // Navigasi Dock & Quick Trio
   document.querySelectorAll('[data-nav]').forEach((el) => {
@@ -291,17 +356,11 @@ function bindEvents() {
     else document.exitFullscreen().catch(() => {});
   };
 
-  // Tutup Semua & Lock Screen
+  // Tutup Semua
   document.getElementById('btn-focus-mode').onclick = () => {
     document.querySelectorAll('.popover').forEach((p) => p.classList.add('hidden'));
     closeModal();
     showDashboard();
-  };
-  document.getElementById('btn-logout').onclick = () => {
-    document.getElementById('lock-screen').classList.remove('hidden');
-  };
-  document.getElementById('btn-unlock').onclick = () => {
-    document.getElementById('lock-screen').classList.add('hidden');
   };
 
   // Command Palette Ctrl+K
@@ -343,7 +402,7 @@ setInterval(() => {
 }, 1000);
 
 setInterval(() => {
-  if (slidePlaying && !activeModuleId) {
+  if (slidePlaying && !activeModuleId && getState().currentUser) {
     slideIndex = (slideIndex + 1) % getState().announcements.length;
     renderCarousel();
   }
