@@ -19,23 +19,100 @@
     </div>
   </div>
 
-  <!-- Login Screen (Admin & Guru) -->
-  <div id="lock-screen" class="lock-screen">
-    <div class="glass-card lock-card">
-      <div id="lock-logo" class="lock-logo"></div>
-      <h2>SMK Plus An-Nuur</h2>
-      <p class="text-muted">Masuk menggunakan akun Administrator atau Guru</p>
-      <form id="form-login" class="mt-4" style="text-align:left">
-        <div class="form-group">
-          <label>Username</label>
-          <input type="text" id="login-username" required placeholder="Masukkan username..." />
+  <!-- Interactive Lamp Login Screen (Admin & Guru) -->
+  <div id="lock-screen" class="lamp-login-screen">
+    <div class="lamp-ambient-glow" id="lamp-ambient-glow"></div>
+
+    <div class="lamp-stage">
+      <!-- Sisi Kiri: Lampu Berdiri & Tali Sakelar Interaktif -->
+      <div class="lamp-left-col">
+        <div class="lamp-brand-badge">
+          <div id="lock-logo" class="lock-logo-mini"></div>
+          <div>
+            <strong>SMK PLUS AN-NUUR</strong>
+            <small>Kec. Sukarame • Fitrah ◈ Karya</small>
+          </div>
         </div>
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="login-password" required placeholder="Masukkan password..." />
+
+        <div class="floor-lamp-wrapper" id="lamp-toggle-area" title="Klik atau tarik tali lampu untuk menyalakan/mematikan">
+          <svg class="floor-lamp-svg" viewBox="0 0 260 440" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="lampConeGrad" cx="50%" cy="0%" r="85%">
+                <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.72" />
+                <stop offset="45%" stop-color="#F59E0B" stop-opacity="0.24" />
+                <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+              </radialGradient>
+              <linearGradient id="shadeOffGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#1E242B" />
+                <stop offset="50%" stop-color="#323B46" />
+                <stop offset="100%" stop-color="#171C22" />
+              </linearGradient>
+              <linearGradient id="shadeOnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#F59E0B" />
+                <stop offset="50%" stop-color="#FEF3C7" />
+                <stop offset="100%" stop-color="#D97706" />
+              </linearGradient>
+            </defs>
+
+            <!-- Sorotan Cahaya Ke Bawah & Ke Samping Saat Menyala -->
+            <polygon class="lamp-light-cone" points="82,126 178,126 260,395 0,395" fill="url(#lampConeGrad)" />
+            <ellipse class="lamp-floor-pool" cx="130" cy="396" rx="115" ry="18" fill="rgba(251, 191, 36, 0.28)" />
+
+            <!-- Tiang & Alas Lampu -->
+            <rect x="126" y="125" width="8" height="266" rx="4" fill="#4B5563" />
+            <ellipse cx="130" cy="393" rx="46" ry="9" fill="#374151" />
+            <ellipse cx="130" cy="391" rx="34" ry="5" fill="#6B7280" />
+
+            <!-- Bohlam di Bawah Kap -->
+            <circle class="lamp-bulb" cx="130" cy="130" r="11" fill="#FDE047" />
+
+            <!-- Kap Lampu -->
+            <path class="lamp-shade" d="M88,48 L172,48 L194,126 L66,126 Z" fill="url(#shadeOffGrad)" />
+            <ellipse cx="130" cy="48" rx="42" ry="6" fill="#111827" />
+
+            <!-- Tali Sakelar Tarik (Pull Cord) -->
+            <g class="lamp-pull-cord" id="lamp-pull-cord">
+              <line x1="162" y1="126" x2="162" y2="205" stroke="#D1D5DB" stroke-width="2.5" stroke-linecap="round" />
+              <circle cx="162" cy="211" r="6.5" fill="#F59E0B" stroke="#FEF3C7" stroke-width="1.5" />
+            </g>
+          </svg>
+          <p class="lamp-hint" id="lamp-hint-text">💡 Klik tali lampu untuk menyalakan cahaya</p>
         </div>
-        <button type="submit" class="btn btn-primary w-full mt-4">Masuk ke Sistem</button>
-      </form>
+      </div>
+
+      <!-- Sisi Kanan: Panel Form Login Kaca yang Terang Saat Lampu Menyala -->
+      <div class="lamp-right-col">
+        <div class="lamp-login-card" id="lamp-login-card">
+          <div class="lamp-card-tag">PORTAL AKSES SEKOLAH</div>
+          <h2>Selamat Datang.</h2>
+          <p class="text-muted">Silakan masuk menggunakan akun Administrator atau Guru.</p>
+
+          <form id="form-login" class="mt-4">
+            <div class="form-group">
+              <label>Username</label>
+              <input type="text" id="login-username" required placeholder="Masukkan username..." autocomplete="username" />
+            </div>
+            <div class="form-group">
+              <label>Password</label>
+              <input type="password" id="login-password" required placeholder="Masukkan password..." autocomplete="current-password" />
+            </div>
+
+            <div class="lamp-form-row">
+              <label class="remember-label">
+                <input type="checkbox" id="remember-me" checked />
+                <span>Ingat sesi masuk</span>
+              </label>
+              <span class="lamp-role-note">Admin &amp; PTK</span>
+            </div>
+
+            <button type="submit" class="btn-lamp-submit">Masuk ke Dashboard</button>
+          </form>
+
+          <div class="lamp-footer-note">
+            Akun Default Admin: <strong>admin</strong> / <strong>admin123</strong>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

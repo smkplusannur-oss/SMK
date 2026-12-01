@@ -60,10 +60,16 @@ function renderAll() {
   // Profil User aktif di Header
   const activeAccount = s.currentUser || s.user;
   const initials = activeAccount.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase();
-  document.getElementById('header-avatar').textContent = initials || 'U';
-  document.getElementById('header-user-name').textContent = activeAccount.name;
-  document.getElementById('header-user-role').textContent =
-    activeAccount.role === 'admin' ? '🛡️ ADMINISTRATOR' : (activeAccount.jabatan || activeAccount.role);
+  const avatarEl = document.getElementById('header-avatar');
+  const nameEl = document.getElementById('header-user-name');
+  const roleEl = document.getElementById('header-user-role');
+  if (avatarEl) avatarEl.textContent = initials || 'U';
+  if (nameEl) nameEl.textContent = activeAccount.name;
+  if (roleEl) {
+    roleEl.textContent = activeAccount.role === 'admin'
+      ? '🛡️ ADMINISTRATOR'
+      : (activeAccount.jabatan || activeAccount.role);
+  }
 
   // Tombol Dock Khusus Admin
   const adminDockBtn = document.getElementById('dock-admin-users');
@@ -74,55 +80,73 @@ function renderAll() {
   // Widget Status Sinkron
   const pct = PresensiSiswa.calcPresensiPct(s);
   const openTodos = s.todoDivisi.filter((t) => !t.selesai).length;
-  document.getElementById('widget-presensi-badge').textContent = `${pct}% Hadir`;
-  document.getElementById('widget-agenda-text').textContent = `${openTodos} Todo Aktif • ${s.bukuTamu.length} Tamu`;
+  const presensiBadge = document.getElementById('widget-presensi-badge');
+  const agendaText = document.getElementById('widget-agenda-text');
+  if (presensiBadge) presensiBadge.textContent = `${pct}% Hadir`;
+  if (agendaText) agendaText.textContent = `${openTodos} Todo Aktif • ${s.bukuTamu.length} Tamu`;
 
   // Notifikasi
   const unread = s.notifications.filter((n) => !n.read).length;
-  document.getElementById('notif-badge').textContent = unread;
-  document.getElementById('notif-list').innerHTML = s.notifications
-    .map((n) => `<div class="notif-item"><div>${n.text}</div><small class="text-muted">${n.time}</small></div>`)
-    .join('');
+  const notifBadge = document.getElementById('notif-badge');
+  const notifList = document.getElementById('notif-list');
+  if (notifBadge) notifBadge.textContent = unread;
+  if (notifList) {
+    notifList.innerHTML = s.notifications
+      .map((n) => `<div class="notif-item"><div>${n.text}</div><small class="text-muted">${n.time}</small></div>`)
+      .join('');
+  }
 
   renderCarousel();
   renderShortcuts();
 
-  // Jika modul Data Pegawai sedang terbuka dan sesi berubah, render ulang hak aksesnya
   if (activeModuleId === 'data-pegawai') {
-    DataPegawai.render(document.getElementById('module-content'));
+    const modContent = document.getElementById('module-content');
+    if (modContent) DataPegawai.render(modContent);
   }
 }
 
 function renderCarousel() {
   const list = getState().announcements;
   const item = list[slideIndex % list.length];
-  document.getElementById('slide-tag').textContent = item.tag;
-  document.getElementById('slide-date').textContent = `📅 ${item.date}`;
-  document.getElementById('slide-counter').textContent = `${slideIndex + 1} / ${list.length}`;
-  document.getElementById('slide-title').textContent = item.title;
-  document.getElementById('slide-desc').textContent = item.desc;
+  const tagEl = document.getElementById('slide-tag');
+  const dateEl = document.getElementById('slide-date');
+  const counterEl = document.getElementById('slide-counter');
+  const titleEl = document.getElementById('slide-title');
+  const descEl = document.getElementById('slide-desc');
+
+  if (tagEl) tagEl.textContent = item.tag;
+  if (dateEl) dateEl.textContent = `📅 ${item.date}`;
+  if (counterEl) counterEl.textContent = `${slideIndex + 1} / ${list.length}`;
+  if (titleEl) titleEl.textContent = item.title;
+  if (descEl) descEl.textContent = item.desc;
 
   const dotsEl = document.getElementById('slide-dots');
-  dotsEl.innerHTML = list
-    .map((_, idx) => `<button class="slide-dot ${idx === slideIndex ? 'active' : ''}" data-dot="${idx}"></button>`)
-    .join('');
-  dotsEl.querySelectorAll('[data-dot]').forEach((b) => {
-    b.onclick = () => {
-      slideIndex = Number(b.dataset.dot);
-      renderCarousel();
-    };
-  });
+  if (dotsEl) {
+    dotsEl.innerHTML = list
+      .map((_, idx) => `<button class="slide-dot ${idx === slideIndex ? 'active' : ''}" data-dot="${idx}"></button>`)
+      .join('');
+    dotsEl.querySelectorAll('[data-dot]').forEach((b) => {
+      b.onclick = () => {
+        slideIndex = Number(b.dataset.dot);
+        renderCarousel();
+      };
+    });
+  }
 }
 
 function renderShortcuts() {
   const s = getState();
   const grid = document.getElementById('shortcut-grid');
+  if (!grid) return;
+
   const visible = s.shortcutOrder
     .filter((id) => !s.hiddenShortcuts.includes(id))
     .map((id) => MODULES[id])
     .filter((mod) => mod && (activeCategory === 'all' || mod.meta.category === activeCategory));
 
-  document.getElementById('shortcut-count').textContent = visible.length;
+  const countEl = document.getElementById('shortcut-count');
+  if (countEl) countEl.textContent = visible.length;
+
   grid.innerHTML = visible
     .map((mod) => `
       <div class="shortcut-card" data-open-module="${mod.meta.id}">
@@ -149,8 +173,8 @@ function openModule(id) {
   const mod = MODULES[id];
   if (!mod) return;
   activeModuleId = id;
-  document.getElementById('view-dashboard').classList.replace('active', 'hidden');
-  document.getElementById('view-module').classList.replace('hidden', 'active');
+  document.getElementById('view-dashboard')?.classList.replace('active', 'hidden');
+  document.getElementById('view-module')?.classList.replace('hidden', 'active');
   document.getElementById('module-title').textContent = `${mod.meta.icon} ${mod.meta.title}`;
   document.getElementById('module-subtitle').textContent = `Modul ${mod.meta.title} — Terhubung ke Google Sheets SMK Plus An-Nuur`;
   mod.render(document.getElementById('module-content'));
@@ -161,8 +185,8 @@ function openProfilView() {
   activeModuleId = 'profil';
   const s = getState();
   const activeAccount = s.currentUser || s.user;
-  document.getElementById('view-dashboard').classList.replace('active', 'hidden');
-  document.getElementById('view-module').classList.replace('hidden', 'active');
+  document.getElementById('view-dashboard')?.classList.replace('active', 'hidden');
+  document.getElementById('view-module')?.classList.replace('hidden', 'active');
   document.getElementById('module-title').textContent = '👤 Profil Saya';
   document.getElementById('module-subtitle').textContent = `Akun aktif: ${activeAccount.username || '-'} (${isAdmin() ? 'Administrator' : 'Guru / Staf'})`;
   const body = document.getElementById('module-content');
@@ -198,8 +222,8 @@ function openProfilView() {
 
 function showDashboard() {
   activeModuleId = null;
-  document.getElementById('view-module').classList.replace('active', 'hidden');
-  document.getElementById('view-dashboard').classList.replace('hidden', 'active');
+  document.getElementById('view-module')?.classList.replace('active', 'hidden');
+  document.getElementById('view-dashboard')?.classList.replace('hidden', 'active');
   updateDockState('dashboard');
 }
 
@@ -213,20 +237,63 @@ function updateDockState(target) {
 function openModal(title, html) {
   document.getElementById('modal-title').textContent = title;
   document.getElementById('modal-body').innerHTML = html;
-  document.getElementById('global-modal').classList.remove('hidden');
+  document.getElementById('global-modal')?.classList.remove('hidden');
 }
 
 function closeModal() {
-  document.getElementById('global-modal').classList.add('hidden');
+  document.getElementById('global-modal')?.classList.add('hidden');
 }
 
 function bindEvents() {
-  document.getElementById('brand-home').onclick = showDashboard;
-  document.getElementById('btn-back-dashboard').onclick = showDashboard;
-  document.getElementById('user-profile-pill').onclick = openProfilView;
+  const on = (id, event, fn) => {
+    const el = document.getElementById(id);
+    if (el) el[event] = fn;
+  };
+
+  on('brand-home', 'onclick', showDashboard);
+  on('btn-back-dashboard', 'onclick', showDashboard);
+  on('user-profile-pill', 'onclick', openProfilView);
+
+  // Interaksi Tali Sakelar Lampu pada Layar Login
+  const lampScreen = document.getElementById('lock-screen');
+  const lampPullCord = document.getElementById('lamp-pull-cord');
+  const lampHintText = document.getElementById('lamp-hint-text');
+
+  const toggleLampState = (forceState) => {
+    if (!lampScreen) return;
+    const nextState = typeof forceState === 'boolean'
+      ? forceState
+      : !lampScreen.classList.contains('lamp-on');
+
+    if (lampPullCord) {
+      lampPullCord.classList.add('pulling');
+      setTimeout(() => lampPullCord.classList.remove('pulling'), 240);
+    }
+
+    lampScreen.classList.toggle('lamp-on', nextState);
+    if (lampHintText) {
+      lampHintText.textContent = nextState
+        ? '✨ Lampu menyala — Klik tali lagi untuk meredupkan'
+        : '💡 Klik tali lampu untuk menyalakan cahaya';
+    }
+    playClickSound();
+  };
+
+  on('lamp-toggle-area', 'onclick', () => toggleLampState());
+
+  ['login-username', 'login-password'].forEach((inpId) => {
+    const inp = document.getElementById(inpId);
+    if (inp) {
+      inp.onfocus = () => {
+        if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
+          toggleLampState(true);
+        }
+      };
+    }
+  });
 
   // Login Multi-Role (Administrator & Guru)
-  document.getElementById('form-login').onsubmit = (e) => {
+  on('form-login', 'onsubmit', (e) => {
     e.preventDefault();
     const uname = document.getElementById('login-username').value.trim().toLowerCase();
     const pass = document.getElementById('login-password').value;
@@ -253,15 +320,15 @@ function bindEvents() {
     }, `Selamat datang, ${found.nama}`);
     e.target.reset();
     showDashboard();
-  };
+  });
 
   // Logout
-  document.getElementById('btn-logout').onclick = () => {
+  on('btn-logout', 'onclick', () => {
     playClickSound();
     updateState((st) => {
       st.currentUser = null;
     }, 'Anda telah keluar dari sesi');
-  };
+  });
 
   // Navigasi Dock & Quick Trio
   document.querySelectorAll('[data-nav]').forEach((el) => {
@@ -279,24 +346,24 @@ function bindEvents() {
   });
 
   // Carousel Controls
-  document.getElementById('btn-slide-prev').onclick = () => {
+  on('btn-slide-prev', 'onclick', () => {
     const len = getState().announcements.length;
     slideIndex = (slideIndex - 1 + len) % len;
     renderCarousel();
-  };
-  document.getElementById('btn-slide-next').onclick = () => {
+  });
+  on('btn-slide-next', 'onclick', () => {
     const len = getState().announcements.length;
     slideIndex = (slideIndex + 1) % len;
     renderCarousel();
-  };
-  document.getElementById('btn-slide-play').onclick = (e) => {
+  });
+  on('btn-slide-play', 'onclick', (e) => {
     slidePlaying = !slidePlaying;
     e.target.textContent = slidePlaying ? '⏸' : '▶';
-  };
-  document.getElementById('btn-slide-detail').onclick = () => {
+  });
+  on('btn-slide-detail', 'onclick', () => {
     const item = getState().announcements[slideIndex];
     openModal(item.title, `<p class="text-muted">${item.date}</p><p class="mt-4">${item.desc}</p><div class="sub-card mt-4">${item.detail}</div>`);
-  };
+  });
 
   // Filter Kategori Shortcut
   document.querySelectorAll('#category-tabs .tab-btn').forEach((btn) => {
@@ -309,7 +376,7 @@ function bindEvents() {
   });
 
   // Atur Visibilitas Shortcut
-  document.getElementById('btn-customize-shortcut').onclick = () => {
+  on('btn-customize-shortcut', 'onclick', () => {
     const s = getState();
     const html = s.shortcutOrder.map((id) => {
       const m = MODULES[id];
@@ -329,39 +396,39 @@ function bindEvents() {
         });
       };
     });
-  };
+  });
 
   // Watermark Slider, Tema, Notif, Sound, Fullscreen
-  document.getElementById('btn-watermark-toggle').onclick = () => {
-    document.getElementById('watermark-popover').classList.toggle('hidden');
-  };
-  document.getElementById('watermark-slider').oninput = (e) => {
+  on('btn-watermark-toggle', 'onclick', () => {
+    document.getElementById('watermark-popover')?.classList.toggle('hidden');
+  });
+  on('watermark-slider', 'oninput', (e) => {
     updateState((st) => { st.watermarkOpacity = Number(e.target.value); });
-  };
-  document.getElementById('btn-theme-toggle').onclick = () => {
+  });
+  on('btn-theme-toggle', 'onclick', () => {
     updateState((st) => { st.theme = st.theme === 'emerald' ? 'terracotta' : 'emerald'; }, 'Tema warna diganti');
-  };
-  document.getElementById('btn-notif-toggle').onclick = () => {
-    document.getElementById('notif-popover').classList.toggle('hidden');
-  };
-  document.getElementById('btn-mark-read').onclick = () => {
+  });
+  on('btn-notif-toggle', 'onclick', () => {
+    document.getElementById('notif-popover')?.classList.toggle('hidden');
+  });
+  on('btn-mark-read', 'onclick', () => {
     updateState((st) => { st.notifications.forEach((n) => (n.read = true)); }, 'Semua notifikasi dibaca');
-  };
-  document.getElementById('btn-sound-toggle').onclick = (e) => {
+  });
+  on('btn-sound-toggle', 'onclick', (e) => {
     updateState((st) => { st.soundEnabled = !st.soundEnabled; });
     e.target.textContent = getState().soundEnabled ? '🔊' : '🔇';
-  };
-  document.getElementById('btn-fullscreen').onclick = () => {
+  });
+  on('btn-fullscreen', 'onclick', () => {
     if (!document.fullscreenElement) document.documentElement.requestFullscreen().catch(() => {});
     else document.exitFullscreen().catch(() => {});
-  };
+  });
 
   // Tutup Semua
-  document.getElementById('btn-focus-mode').onclick = () => {
+  on('btn-focus-mode', 'onclick', () => {
     document.querySelectorAll('.popover').forEach((p) => p.classList.add('hidden'));
     closeModal();
     showDashboard();
-  };
+  });
 
   // Command Palette Ctrl+K
   const openSearch = () => {
@@ -370,13 +437,15 @@ function bindEvents() {
       .join('');
     openModal('Pencarian Cepat Fitur (Ctrl+K)', `<input type="text" id="cmd-input" placeholder="Ketik nama modul..." class="mb-3" /><div id="cmd-list" class="mt-4">${items}</div>`);
     const inp = document.getElementById('cmd-input');
-    inp.focus();
-    inp.oninput = () => {
-      const q = inp.value.toLowerCase();
-      document.querySelectorAll('[data-jump]').forEach((b) => {
-        b.style.display = b.textContent.toLowerCase().includes(q) ? 'block' : 'none';
-      });
-    };
+    if (inp) {
+      inp.focus();
+      inp.oninput = () => {
+        const q = inp.value.toLowerCase();
+        document.querySelectorAll('[data-jump]').forEach((b) => {
+          b.style.display = b.textContent.toLowerCase().includes(q) ? 'block' : 'none';
+        });
+      };
+    }
     document.querySelectorAll('[data-jump]').forEach((b) => {
       b.onclick = () => {
         closeModal();
@@ -384,8 +453,8 @@ function bindEvents() {
       };
     });
   };
-  document.getElementById('btn-open-search').onclick = openSearch;
-  document.getElementById('btn-close-modal').onclick = closeModal;
+  on('btn-open-search', 'onclick', openSearch);
+  on('btn-close-modal', 'onclick', closeModal);
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
       e.preventDefault();
