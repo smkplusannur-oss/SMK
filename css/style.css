@@ -712,7 +712,7 @@ input, select, textarea {
 .mt-4 { margin-top: 16px; }
 
 /* =========================================================
-   INTERACTIVE LAMP LOGIN V3 (DARK ROOM -> WARM ILLUMINATION)
+   INTERACTIVE LAMP LOGIN V3 (TERKUNCI SEBELUM LAMPU DITARIK)
    ========================================================= */
 .lamp-login-screen {
   position: fixed;
@@ -855,6 +855,7 @@ input, select, textarea {
   color: #fbbf24;
 }
 
+/* Panel Login Kanan: TERKUNCI (pointer-events: none) sebelum lampu ditarik */
 .lamp-login-card {
   padding: 34px 32px;
   border-radius: 24px;
@@ -863,16 +864,21 @@ input, select, textarea {
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
-  opacity: 0.34;
+  opacity: 0.25;
   transform: translateY(8px) scale(0.985);
-  filter: brightness(0.65);
+  filter: brightness(0.45);
+  pointer-events: none;
+  user-select: none;
   transition: all 0.65s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Panel Login Terbuka & Terang Saat Lampu Menyala */
 .lamp-login-screen.lamp-on .lamp-login-card {
   opacity: 1;
   transform: translateY(0) scale(1);
   filter: brightness(1);
+  pointer-events: auto;
+  user-select: auto;
   background: rgba(24, 21, 18, 0.82);
   border-color: rgba(245, 158, 11, 0.38);
   box-shadow:

@@ -39,6 +39,23 @@ function mountLogos() {
   });
 }
 
+function setLoginFieldsLocked(isLocked) {
+  const unameInput = document.getElementById('login-username');
+  const passInput = document.getElementById('login-password');
+  const submitBtn = document.querySelector('.btn-lamp-submit');
+
+  if (unameInput) unameInput.disabled = isLocked;
+  if (passInput) passInput.disabled = isLocked;
+  if (submitBtn) submitBtn.disabled = isLocked;
+
+  if (isLocked) {
+    if (unameInput) unameInput.value = '';
+    if (passInput) passInput.value = '';
+  } else if (unameInput) {
+    setTimeout(() => unameInput.focus(), 120);
+  }
+}
+
 function renderAll() {
   const s = getState();
   document.documentElement.setAttribute('data-theme', s.theme);
@@ -54,7 +71,12 @@ function renderAll() {
   // Tampilkan atau sembunyikan layar login sesuai status sesi
   const lockScreen = document.getElementById('lock-screen');
   if (lockScreen) {
-    lockScreen.classList.toggle('hidden', Boolean(s.currentUser));
+    const isLoggedIn = Boolean(s.currentUser);
+    lockScreen.classList.toggle('hidden', isLoggedIn);
+    if (!isLoggedIn) {
+      const isLampOn = lockScreen.classList.contains('lamp-on');
+      setLoginFieldsLocked(!isLampOn);
+    }
   }
 
   // Profil User aktif di Header
@@ -254,7 +276,7 @@ function bindEvents() {
   on('btn-back-dashboard', 'onclick', showDashboard);
   on('user-profile-pill', 'onclick', openProfilView);
 
-  // Interaksi Tali Sakelar Lampu pada Layar Login
+  // Interaksi Tali Sakelar Lampu (Wajib ditarik dulu sebelum bisa isi username & password)
   const lampScreen = document.getElementById('lock-screen');
   const lampPullCord = document.getElementById('lamp-pull-cord');
   const lampHintText = document.getElementById('lamp-hint-text');
@@ -271,30 +293,28 @@ function bindEvents() {
     }
 
     lampScreen.classList.toggle('lamp-on', nextState);
+    setLoginFieldsLocked(!nextState);
+
     if (lampHintText) {
       lampHintText.textContent = nextState
-        ? '✨ Lampu menyala — Klik tali lagi untuk meredupkan'
-        : '💡 Klik tali lampu untuk menyalakan cahaya';
+        ? '✨ Lampu menyala — Silakan isi Username & Password'
+        : '💡 Tarik / klik tali lampu untuk membuka form login';
     }
     playClickSound();
   };
 
+  // Pastikan terkunci saat halaman pertama kali dimuat
+  setLoginFieldsLocked(true);
+
   on('lamp-toggle-area', 'onclick', () => toggleLampState());
 
-  ['login-username', 'login-password'].forEach((inpId) => {
-    const inp = document.getElementById(inpId);
-    if (inp) {
-      inp.onfocus = () => {
-        if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
-          toggleLampState(true);
-        }
-      };
-    }
-  });
-
-  // Login Multi-Role (Administrator & Guru)
+  // Login Multi-Role (Hanya bisa diproses jika lampu menyala)
   on('form-login', 'onsubmit', (e) => {
     e.preventDefault();
+    if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
+      return;
+    }
+
     const uname = document.getElementById('login-username').value.trim().toLowerCase();
     const pass = document.getElementById('login-password').value;
     const found = getState().dataPegawai.find(
@@ -322,9 +342,10 @@ function bindEvents() {
     showDashboard();
   });
 
-  // Logout
+  // Logout (Kembali mematikan lampu & mengunci input)
   on('btn-logout', 'onclick', () => {
     playClickSound();
+    toggleLampState(false);
     updateState((st) => {
       st.currentUser = null;
     }, 'Anda telah keluar dari sesi');
