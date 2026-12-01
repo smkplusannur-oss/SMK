@@ -123,10 +123,9 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 16px;
+  gap: 14px;
+  padding: 10px 18px;
   width: 100%;
-  min-width: 0;
 }
 
 .brand-group {
@@ -193,6 +192,7 @@ html, body {
   color: var(--text-muted);
   cursor: pointer;
   font-family: inherit;
+  min-width: 0;
 }
 .search-trigger kbd {
   background: rgba(255, 255, 255, 0.08);
@@ -1097,6 +1097,7 @@ input, select, textarea {
     gap: 12px;
   }
 
+  /* Header atas: satu baris rapi tanpa terpotong di HP */
   .top-header {
     padding: 8px 12px;
     gap: 8px;
@@ -1108,10 +1109,21 @@ input, select, textarea {
   }
   .brand-group {
     gap: 8px;
+    flex: 1;
+    min-width: 0;
+  }
+  .brand-text {
+    min-width: 0;
+    overflow: hidden;
   }
   .brand-title {
     font-size: 0.76rem;
     gap: 4px;
+    white-space: nowrap;
+  }
+  .brand-title span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .badge-pill {
     display: none;
@@ -1128,6 +1140,7 @@ input, select, textarea {
   }
   .header-actions {
     gap: 5px;
+    flex-shrink: 0;
   }
   .icon-btn {
     width: 31px;
@@ -1145,6 +1158,7 @@ input, select, textarea {
     font-size: 0.7rem;
   }
 
+  /* Carousel & Status Widget */
   .hero-carousel {
     padding: 15px;
     gap: 10px;
@@ -1168,6 +1182,7 @@ input, select, textarea {
     gap: 6px;
   }
 
+  /* Shortcut Saya: 2 kolom proporsional di HP */
   .shortcut-section {
     padding: 14px;
     gap: 12px;
@@ -1228,6 +1243,7 @@ input, select, textarea {
     margin-top: 2px;
   }
 
+  /* Modul Halaman Dalam di HP */
   .module-container {
     padding: 14px;
   }
@@ -1235,6 +1251,7 @@ input, select, textarea {
     font-size: 1.08rem;
   }
 
+  /* Bottom Dock: pas lebar layar & bisa digeser mulus */
   .bottom-dock {
     bottom: 8px;
     left: 10px;
@@ -1245,12 +1262,20 @@ input, select, textarea {
     justify-content: flex-start;
     padding: 6px 8px;
     border-radius: 14px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .bottom-dock::-webkit-scrollbar {
+    display: none;
   }
   .dock-item {
     padding: 6px 10px;
     font-size: 0.74rem;
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 
+  /* Popup Notifikasi di HP */
   .notif-popover {
     position: fixed;
     top: 62px;
