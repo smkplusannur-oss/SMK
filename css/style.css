@@ -103,14 +103,14 @@ html, body {
   max-width: 100%;
 }
 
-/* Full Viewport App Shell */
+/* Full Viewport App Shell — memberi ruang sidebar kiri selebar 230px */
 .app-shell {
   position: relative;
   z-index: 1;
   width: 100%;
   max-width: 100%;
   min-height: 100vh;
-  padding: 14px 20px 88px;
+  padding: 14px 20px 24px 246px;
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -181,7 +181,7 @@ html, body {
 
 .search-trigger {
   flex: 1;
-  max-width: 420px;
+  max-width: 400px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -647,20 +647,24 @@ input, select, textarea {
   border-color: rgba(251, 113, 133, 0.4);
 }
 
-/* Bottom Floating Dock */
+/* Left Sidebar Navigation (Dipindahkan ke Sebelah Kiri) */
 .bottom-dock {
   position: fixed;
-  bottom: 12px;
-  left: 50%;
-  transform: translateX(-50%);
+  top: 14px;
+  bottom: 14px;
+  left: 14px;
+  transform: none;
   z-index: 40;
+  width: 218px;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: 16px;
-  max-width: calc(100% - 24px);
-  overflow-x: auto;
+  padding: 14px 10px;
+  border-radius: var(--radius-lg);
+  overflow-y: auto;
+  overflow-x: hidden;
   scrollbar-width: none;
 }
 .bottom-dock::-webkit-scrollbar {
@@ -668,29 +672,46 @@ input, select, textarea {
 }
 
 .dock-item {
-  padding: 7px 12px;
-  border-radius: 10px;
-  border: none;
+  width: 100%;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font-family: inherit;
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+.dock-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-main);
 }
 .dock-item.hidden {
   display: none;
 }
 .dock-item.active {
-  background: rgba(245, 158, 11, 0.22);
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(245, 158, 11, 0.38);
   color: var(--accent-secondary);
 }
-.dock-item.danger { color: var(--accent-coral); }
+.dock-item.danger {
+  color: var(--accent-coral);
+}
+.dock-item.danger:hover {
+  background: rgba(251, 113, 133, 0.14);
+}
 .dock-divider {
-  width: 1px;
-  height: 20px;
+  width: 100%;
+  height: 1px;
+  margin: auto 0 4px;
   background: var(--glass-border);
   flex-shrink: 0;
 }
@@ -1069,7 +1090,7 @@ input, select, textarea {
 /* =========================================================
    RESPONSIVE TABLET & SMARTPHONE (MOBILE-FIRST POLISH)
    ========================================================= */
-@media (max-width: 1100px) {
+@media (max-width: 1200px) {
   .hero-grid, .module-grid-2 { grid-template-columns: 1fr; }
   .shortcut-grid { grid-template-columns: repeat(2, 1fr); }
 }
@@ -1254,28 +1275,30 @@ input, select, textarea {
     font-size: 1.08rem;
   }
 
-  /* Bottom Dock: pas lebar layar & bisa digeser mulus */
+  /* Di layar HP: kembali menjadi bar bawah agar layar HP tetap lebar penuh */
   .bottom-dock {
+    top: auto;
     bottom: 8px;
     left: 10px;
     right: 10px;
-    transform: none;
-    max-width: none;
     width: auto;
+    flex-direction: row;
+    align-items: center;
     justify-content: flex-start;
     padding: 6px 8px;
     border-radius: 14px;
     overflow-x: auto;
-    scrollbar-width: none;
-  }
-  .bottom-dock::-webkit-scrollbar {
-    display: none;
+    overflow-y: hidden;
   }
   .dock-item {
+    width: auto;
     padding: 6px 10px;
     font-size: 0.74rem;
-    white-space: nowrap;
-    flex-shrink: 0;
+  }
+  .dock-divider {
+    width: 1px;
+    height: 20px;
+    margin: 0 2px;
   }
 
   /* Popup Notifikasi & Transparansi Logo di HP */
