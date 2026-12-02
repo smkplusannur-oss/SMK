@@ -79,7 +79,7 @@ function renderAll() {
     }
   }
 
-  // Profil User aktif di Header
+  // Profil User aktif di Header / Sidebar
   const activeAccount = s.currentUser || s.user;
   const initials = activeAccount.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase();
   const avatarEl = document.getElementById('header-avatar');
@@ -276,8 +276,9 @@ function bindEvents() {
   on('btn-back-dashboard', 'onclick', showDashboard);
   on('user-profile-pill', 'onclick', openProfilView);
 
-  // Interaksi Tali Sakelar Lampu (Wajib ditarik dulu sebelum bisa isi username & password)
+  // Interaksi Tali Sakelar Lampu (Mendukung klik di PC & sentuh/tarik ke bawah di HP)
   const lampScreen = document.getElementById('lock-screen');
+  const lampArea = document.getElementById('lamp-toggle-area');
   const lampPullCord = document.getElementById('lamp-pull-cord');
   const lampHintText = document.getElementById('lamp-hint-text');
 
@@ -306,7 +307,24 @@ function bindEvents() {
   // Pastikan terkunci saat halaman pertama kali dimuat
   setLoginFieldsLocked(true);
 
-  on('lamp-toggle-area', 'onclick', () => toggleLampState());
+  if (lampArea) {
+    let touchStartY = 0;
+    lampArea.onclick = () => toggleLampState();
+
+    lampArea.addEventListener('touchstart', (e) => {
+      if (e.touches && e.touches[0]) touchStartY = e.touches[0].clientY;
+    }, { passive: true });
+
+    lampArea.addEventListener('touchend', (e) => {
+      if (e.changedTouches && e.changedTouches[0]) {
+        const deltaY = e.changedTouches[0].clientY - touchStartY;
+        if (deltaY > 15) {
+          e.preventDefault();
+          toggleLampState();
+        }
+      }
+    });
+  }
 
   // Login Multi-Role (Hanya bisa diproses jika lampu menyala)
   on('form-login', 'onsubmit', (e) => {
