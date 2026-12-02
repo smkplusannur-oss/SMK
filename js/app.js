@@ -44,9 +44,10 @@ function setLoginFieldsLocked(isLocked) {
   const passInput = document.getElementById('login-password');
   const submitBtn = document.querySelector('.btn-lamp-submit');
 
-  if (unameInput) unameInput.disabled = isLocked;
-  if (passInput) passInput.disabled = isLocked;
-  if (submitBtn) submitBtn.disabled = isLocked;
+  // Pastikan input selalu aktif (tidak disabled) saat lampu dinyalakan
+  if (unameInput) unameInput.disabled = false;
+  if (passInput) passInput.disabled = false;
+  if (submitBtn) submitBtn.disabled = false;
 
   if (isLocked) {
     if (unameInput) unameInput.value = '';
@@ -276,7 +277,7 @@ function bindEvents() {
   on('btn-back-dashboard', 'onclick', showDashboard);
   on('user-profile-pill', 'onclick', openProfilView);
 
-  // Interaksi Tali Sakelar Lampu (Mendukung klik di PC & sentuh/tarik ke bawah di HP)
+  // Interaksi Tali Sakelar Lampu
   const lampScreen = document.getElementById('lock-screen');
   const lampArea = document.getElementById('lamp-toggle-area');
   const lampPullCord = document.getElementById('lamp-pull-cord');
@@ -304,9 +305,6 @@ function bindEvents() {
     playClickSound();
   };
 
-  // Pastikan terkunci saat halaman pertama kali dimuat
-  setLoginFieldsLocked(true);
-
   if (lampArea) {
     let touchStartY = 0;
     lampArea.onclick = () => toggleLampState();
@@ -326,10 +324,11 @@ function bindEvents() {
     });
   }
 
-  // Login Multi-Role (Hanya bisa diproses jika lampu menyala)
+  // Login Multi-Role
   on('form-login', 'onsubmit', (e) => {
     e.preventDefault();
     if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
+      toggleLampState(true);
       return;
     }
 
@@ -360,7 +359,7 @@ function bindEvents() {
     showDashboard();
   });
 
-  // Logout (Kembali mematikan lampu & mengunci input)
+  // Logout
   on('btn-logout', 'onclick', () => {
     playClickSound();
     toggleLampState(false);

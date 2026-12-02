@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=8" />
+  <link rel="stylesheet" href="css/style.css?v=10" />
 </head>
 <body>
   <!-- Ambient Background & Watermark Logo Transparan -->
@@ -15,46 +15,24 @@
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
     <div class="watermark-wrap" id="watermark-wrap">
-      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-        <defs>
-          <linearGradient id="shieldGold" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#fde047" />
-            <stop offset="100%" stop-color="#eab308" />
-          </linearGradient>
-        </defs>
-        <polygon points="100,12 184,72 152,182 48,182 16,72" fill="url(#shieldGold)" stroke="#064e3b" stroke-width="5" />
-        <circle cx="100" cy="108" r="56" fill="#dc2626" />
-        <circle cx="100" cy="108" r="40" fill="#fef08a" />
-        <path d="M95,74 L105,74 L108,118 L92,118 Z" fill="#0284c7" />
-        <polygon points="100,64 106,75 94,75" fill="#38bdf8" />
-        <path d="M72,116 Q100,124 128,116 L124,132 Q100,140 76,132 Z" fill="#0f172a" />
-        <text x="100" y="156" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">SUKARAME</text>
-      </svg>
+      <div id="watermark-logo"></div>
     </div>
   </div>
 
   <!-- INTERACTIVE LAMP LOGIN SCREEN -->
-  <section id="lamp-login-screen" class="lamp-login-screen">
+  <section id="lock-screen" class="lamp-login-screen">
     <div class="lamp-ambient-glow"></div>
     <div class="lamp-stage">
       <div class="lamp-left-col">
         <div class="lamp-brand-badge">
-          <div class="lock-logo-mini">
-            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-              <polygon points="100,12 184,72 152,182 48,182 16,72" fill="#facc15" stroke="#064e3b" stroke-width="6" />
-              <circle cx="100" cy="108" r="56" fill="#dc2626" />
-              <circle cx="100" cy="108" r="40" fill="#fef08a" />
-              <path d="M95,74 L105,74 L108,118 L92,118 Z" fill="#0284c7" />
-              <path d="M72,116 Q100,124 128,116 L124,132 Q100,140 76,132 Z" fill="#0f172a" />
-            </svg>
-          </div>
+          <div class="lock-logo-mini" id="lock-logo"></div>
           <div>
             <strong>SMK PLUS AN-NUUR</strong>
             <small>SALL ◆ KARYA • Sukarame</small>
           </div>
         </div>
 
-        <div class="floor-lamp-wrapper" id="lamp-toggle-trigger" title="Klik / Tarik tali lampu untuk menyalakan">
+        <div class="floor-lamp-wrapper" id="lamp-toggle-area" title="Klik / Tarik tali lampu untuk membuka form login">
           <svg class="floor-lamp-svg" viewBox="0 0 240 310" xmlns="http://www.w3.org/2000/svg">
             <defs>
               <linearGradient id="shadeOffGrad" x1="0" y1="0" x2="1" y2="1">
@@ -89,7 +67,7 @@
               <circle cx="162" cy="187" r="6" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5" />
             </g>
           </svg>
-          <span class="lamp-hint" id="lamp-hint-text">💡 Tarik / klik tali lampu untuk membuka portal</span>
+          <span class="lamp-hint" id="lamp-hint-text">💡 Tarik / klik tali lampu untuk membuka form login</span>
         </div>
       </div>
 
@@ -98,7 +76,7 @@
         <h2>Selamat Datang</h2>
         <p class="text-muted" style="font-size:0.84rem;margin-bottom:16px;">Masuk menggunakan akun guru atau administrator sekolah.</p>
 
-        <form id="lamp-login-form">
+        <form id="form-login">
           <div class="form-group">
             <label for="login-username">Username / Email Belajar.id</label>
             <input type="text" id="login-username" placeholder="Contoh: admin atau nama@guru.smk.belajar.id" required autocomplete="username" />
@@ -126,21 +104,12 @@
     </div>
   </section>
 
-  <!-- MAIN APPLICATION SHELL (BENTO SAAS LAYOUT) -->
+  <!-- MAIN APPLICATION SHELL (BENTO SAAS LAYOUT DENGAN SIDEBAR KIRI) -->
   <div class="app-shell">
     <!-- LEFT SIDEBAR -->
     <aside class="left-sidebar glass-panel" id="bottom-dock">
-      <!-- Brand Header di Puncak Sidebar -->
-      <div class="sidebar-brand" id="brand-home-btn" title="Kembali ke Dashboard">
-        <div class="header-logo">
-          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
-            <polygon points="100,12 184,72 152,182 48,182 16,72" fill="#facc15" stroke="#064e3b" stroke-width="6" />
-            <circle cx="100" cy="108" r="56" fill="#dc2626" />
-            <circle cx="100" cy="108" r="40" fill="#fef08a" />
-            <path d="M95,74 L105,74 L108,118 L92,118 Z" fill="#0284c7" />
-            <path d="M72,116 Q100,124 128,116 L124,132 Q100,140 76,132 Z" fill="#0f172a" />
-          </svg>
-        </div>
+      <div class="sidebar-brand" id="brand-home" title="Kembali ke Dashboard">
+        <div class="header-logo" id="header-logo"></div>
         <div class="brand-text">
           <div class="brand-title">
             <span>SMK PLUS AN-NUUR</span>
@@ -149,67 +118,63 @@
         </div>
       </div>
 
-      <!-- Tombol Dashboard Utama -->
       <div class="sidebar-group">
-        <button class="dock-item active" data-target="dashboard">
+        <button class="dock-item active" data-nav="dashboard">
           <span class="nav-ico">⊞</span>
           <span>Dashboard</span>
         </button>
       </div>
 
-      <!-- Grup Menu Navigasi Inti -->
       <div class="sidebar-group">
         <div class="sidebar-label">NAVIGASI UTAMA</div>
-        <button class="dock-item" data-target="module" data-module="profil">
+        <button class="dock-item" data-nav="profil">
           <span class="nav-ico">👤</span>
           <span>Profil Saya</span>
         </button>
-        <button class="dock-item" data-target="module" data-module="kalender">
+        <button class="dock-item" data-module="kalender">
           <span class="nav-ico">📅</span>
           <span>Kalender Akademik</span>
         </button>
-        <button class="dock-item" data-target="module" data-module="tamu">
+        <button class="dock-item" data-module="buku-tamu">
           <span class="nav-ico">📖</span>
           <span>Buku Tamu</span>
         </button>
-        <button class="dock-item hidden" id="dock-kelola-guru" data-target="module" data-module="kelola-guru">
+        <button class="dock-item hidden" id="dock-admin-users" data-module="data-pegawai">
           <span class="nav-ico">🔐</span>
           <span>Kelola Akun Guru</span>
         </button>
       </div>
 
-      <!-- Grup Akses Cepat Layanan -->
       <div class="sidebar-group">
-        <div class="sidebar-label">LAYANAN SEKOLAH</div>
-        <button class="dock-item" data-target="module" data-module="presensi">
+        <div class="sidebar-label">LAYANAN HARIAN</div>
+        <button class="dock-item" data-module="presensi-siswa">
           <span class="nav-ico">✅</span>
-          <span>Presensi &amp; Jurnal</span>
+          <span>Presensi Siswa</span>
         </button>
-        <button class="dock-item" data-target="module" data-module="jadwal">
-          <span class="nav-ico">🕒</span>
-          <span>Jadwal Pelajaran</span>
+        <button class="dock-item" data-module="agenda-guru">
+          <span class="nav-ico">📝</span>
+          <span>Agenda Guru</span>
         </button>
-        <button class="dock-item" data-target="module" data-module="nilai">
-          <span class="nav-ico">📊</span>
-          <span>Rekap Nilai &amp; Rapor</span>
+        <button class="dock-item" data-module="piket">
+          <span class="nav-ico">🛡️</span>
+          <span>Laporan Piket</span>
         </button>
-        <button class="dock-item" data-target="module" data-module="surat">
-          <span class="nav-ico">✉️</span>
-          <span>Persuratan &amp; SK</span>
+        <button class="dock-item" data-module="todo-divisi">
+          <span class="nav-ico">📌</span>
+          <span>Todo Divisi</span>
         </button>
       </div>
 
-      <!-- Footer Sidebar: Profil Pengguna + Tutup Semua + Keluar -->
       <div class="sidebar-footer">
         <div class="sidebar-user-card" id="user-profile-pill" title="Buka Profil Saya">
-          <div class="avatar-circle" id="user-avatar">AD</div>
+          <div class="avatar-circle" id="header-avatar">AD</div>
           <div class="user-meta">
-            <strong id="user-display-name">Administrator</strong>
-            <small id="user-display-role">Admin Utama</small>
+            <strong id="header-user-name">Administrator</strong>
+            <small id="header-user-role">🛡️ ADMINISTRATOR</small>
           </div>
         </div>
         <div class="sidebar-footer-actions">
-          <button class="dock-item mini-footer-btn" id="btn-close-all" title="Kembali ke Dashboard">
+          <button class="dock-item mini-footer-btn" id="btn-focus-mode" title="Tutup Semua Popup & Kembali">
             <span>👁️ Tutup Semua</span>
           </button>
           <button class="dock-item danger mini-footer-btn" id="btn-logout" title="Keluar dari Portal">
@@ -221,9 +186,8 @@
 
     <!-- RIGHT WORKSPACE AREA -->
     <div class="workspace-column">
-      <!-- Top Action & Search Bar -->
       <header class="top-header glass-panel">
-        <div class="mobile-brand-inline" id="mobile-brand-btn">
+        <div class="mobile-brand-inline" id="mobile-brand-btn" onclick="document.getElementById('brand-home').click()">
           <span class="badge-pill">SUKARAME</span>
           <strong>SMK PLUS AN-NUUR</strong>
         </div>
@@ -234,13 +198,12 @@
         </button>
 
         <div class="header-actions">
-          <!-- Watermark Opacity Control -->
           <div class="popover-wrapper">
             <button class="icon-btn" id="btn-watermark-toggle" title="Atur Transparansi Logo">🖼️</button>
             <div class="popover glass-panel hidden" id="watermark-popover">
               <div class="popover-header">
                 <strong>Transparansi Logo</strong>
-                <span id="watermark-value">14%</span>
+                <span id="watermark-val">14%</span>
               </div>
               <input type="range" id="watermark-slider" min="0" max="45" value="14" />
             </div>
@@ -248,10 +211,9 @@
 
           <button class="icon-btn" id="btn-theme-toggle" title="Ganti Tema Warna">🎨</button>
 
-          <!-- Notifications -->
           <div class="popover-wrapper">
             <button class="icon-btn" id="btn-notif-toggle" title="Pemberitahuan">
-              🔔 <span class="notif-badge" id="notif-badge">4</span>
+              🔔 <span class="notif-badge" id="notif-badge">0</span>
             </button>
             <div class="popover notif-popover glass-panel hidden" id="notif-popover">
               <div class="popover-header">
@@ -267,11 +229,8 @@
         </div>
       </header>
 
-      <!-- Main Workspace -->
       <main class="main-workspace">
-        <!-- DASHBOARD VIEW -->
         <section id="view-dashboard" class="view-section active">
-          <!-- Page Title Header -->
           <div class="workspace-title-row">
             <div>
               <h1 class="page-heading">Dashboard Portal</h1>
@@ -283,12 +242,11 @@
             </div>
           </div>
 
-          <!-- Top Bento Row: Announcement Carousel + Status & Live Clock -->
           <div class="hero-grid">
             <article class="hero-carousel glass-panel">
               <div class="carousel-top">
                 <div class="carousel-tags">
-                  <span class="tag-amber" id="slide-category">Pengumuman</span>
+                  <span class="tag-amber" id="slide-tag">Pengumuman</span>
                   <span class="tag-emerald" id="slide-date">📅 Hari Ini</span>
                 </div>
                 <div class="carousel-controls">
@@ -314,44 +272,41 @@
                 <span class="sync-badge" id="sync-status">● Tersinkron</span>
               </div>
               <div class="live-clock" id="live-clock">00:00:00</div>
-              <div class="live-date text-muted" id="live-date">Memuat tanggal...</div>
               <div class="agenda-box">
                 <div>
                   <small class="text-muted">Ringkasan Sinkronisasi</small>
-                  <div class="agenda-title" id="agenda-summary">0 Todo Aktif • 0 Tamu</div>
+                  <div class="agenda-title" id="widget-agenda-text">0 Todo Aktif • 0 Tamu</div>
                 </div>
-                <span class="tag-emerald" id="attendance-summary">100% Hadir</span>
+                <span class="tag-emerald" id="widget-presensi-badge">100% Hadir</span>
               </div>
               <div class="quick-trio">
-                <button class="quick-btn" data-open-module="profil">👤<span>Profil</span></button>
-                <button class="quick-btn" data-open-module="kalender">📅<span>Kalender</span></button>
-                <button class="quick-btn" data-open-module="tamu">📖<span>Tamu</span></button>
+                <button class="quick-btn" data-nav="profil">👤<span>Profil</span></button>
+                <button class="quick-btn" data-module="kalender">📅<span>Kalender</span></button>
+                <button class="quick-btn" data-module="buku-tamu">📖<span>Tamu</span></button>
               </div>
             </aside>
           </div>
 
-          <!-- Bottom Bento Panel: Shortcut Saya (12 Modul) -->
           <section class="shortcut-section glass-panel">
             <div class="shortcut-header">
               <div>
-                <h2>Shortcut Layanan &amp; Modul</h2>
+                <h2>Shortcut Saya (<span id="shortcut-count">12</span> Modul)</h2>
                 <small class="text-muted">Pilih modul kerja untuk membuka formulir dan data real-time</small>
               </div>
               <div class="shortcut-tools">
-                <div class="filter-tabs" id="shortcut-tabs">
-                  <button class="tab-btn active" data-filter="all">Semua</button>
-                  <button class="tab-btn" data-filter="akademik">Akademik</button>
-                  <button class="tab-btn" data-filter="administrasi">Administrasi</button>
-                  <button class="tab-btn" data-filter="utilitas">Utilitas</button>
+                <div class="filter-tabs" id="category-tabs">
+                  <button class="tab-btn active" data-cat="all">Semua</button>
+                  <button class="tab-btn" data-cat="akademik">Akademik</button>
+                  <button class="tab-btn" data-cat="administrasi">Administrasi</button>
+                  <button class="tab-btn" data-cat="utilitas">Utilitas</button>
                 </div>
-                <button class="btn btn-outline btn-sm" id="btn-reset-shortcuts">Reset</button>
+                <button class="btn btn-outline btn-sm" id="btn-customize-shortcut">Atur</button>
               </div>
             </div>
             <div class="shortcut-grid" id="shortcut-grid"></div>
           </section>
         </section>
 
-        <!-- DYNAMIC MODULE WORKSPACE VIEW -->
         <section id="view-module" class="view-section hidden">
           <div class="module-container glass-panel">
             <div class="module-topbar">
@@ -362,88 +317,64 @@
               </div>
               <div class="module-actions" id="module-header-actions"></div>
             </div>
-            <div class="module-body" id="module-body"></div>
+            <div class="module-body" id="module-content"></div>
           </div>
         </section>
       </main>
     </div>
   </div>
 
-  <!-- Search / Detail Modal -->
-  <div class="modal-backdrop hidden" id="modal-backdrop">
+  <div class="modal-backdrop hidden" id="global-modal">
     <div class="modal-box glass-panel">
       <div class="modal-header">
         <h3 id="modal-title">Pencarian Cepat</h3>
         <button class="mini-btn" id="btn-close-modal">✕</button>
       </div>
-      <div class="modal-content" id="modal-content"></div>
+      <div class="modal-content" id="modal-body"></div>
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
-  <script type="module" src="js/app.js"></script>
+  <!-- Pengaman Lampu Instan (Bekerja langsung begitu halaman tampil) -->
   <script>
-    (function initLampSwitch() {
-      const lampScreen = document.getElementById('lamp-login-screen');
-      const lampTrigger = document.getElementById('lamp-toggle-trigger');
+    (function () {
+      const lockScreen = document.getElementById('lock-screen');
+      const lampArea = document.getElementById('lamp-toggle-area');
       const pullCord = document.getElementById('lamp-pull-cord');
       const hintText = document.getElementById('lamp-hint-text');
-      const usernameInput = document.getElementById('login-username');
+      const unameInput = document.getElementById('login-username');
+      if (!lockScreen || !lampArea) return;
 
-      if (!lampScreen || !lampTrigger) return;
-
-      let startY = 0;
-      let lastToggle = 0;
-
-      function toggleLamp() {
+      let lastClick = 0;
+      function switchLamp() {
         const now = Date.now();
-        if (now - lastToggle < 280) return;
-        lastToggle = now;
+        if (now - lastClick < 260) return;
+        lastClick = now;
 
         if (pullCord) {
           pullCord.classList.add('pulling');
-          setTimeout(() => pullCord.classList.remove('pulling'), 260);
+          setTimeout(() => pullCord.classList.remove('pulling'), 240);
         }
-
-        const isOn = lampScreen.classList.toggle('lamp-on');
-
+        const isOn = lockScreen.classList.toggle('lamp-on');
         if (hintText) {
           hintText.textContent = isOn
-            ? '✨ Lampu menyala! Silakan masukkan akun Anda (klik tali lagi untuk mematikan)'
-            : '💡 Tarik / klik tali lampu untuk membuka portal';
+            ? '✨ Lampu menyala — Silakan isi Username & Password'
+            : '💡 Tarik / klik tali lampu untuk membuka form login';
         }
-
-        if (isOn && usernameInput) {
-          setTimeout(() => usernameInput.focus(), 200);
+        if (isOn && unameInput) {
+          unameInput.disabled = false;
+          setTimeout(() => unameInput.focus(), 150);
         }
       }
 
-      // Mendukung klik di PC & tap di HP (dengan pengaman debounce 280ms agar tidak bentrok dengan js/app.js)
-      lampTrigger.addEventListener('click', (e) => {
+      lampArea.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopImmediatePropagation();
-        toggleLamp();
+        switchLamp();
       }, true);
-
-      // Mendukung gestur tarik ke bawah (swipe down) di layar sentuh HP
-      lampTrigger.addEventListener('touchstart', (e) => {
-        if (e.touches && e.touches[0]) {
-          startY = e.touches[0].clientY;
-        }
-      }, { passive: true });
-
-      lampTrigger.addEventListener('touchend', (e) => {
-        if (e.changedTouches && e.changedTouches[0]) {
-          const deltaY = e.changedTouches[0].clientY - startY;
-          if (deltaY > 15) {
-            e.preventDefault();
-            toggleLamp();
-          }
-        }
-      });
     })();
   </script>
+  <script type="module" src="js/app.js"></script>
 </body>
 </html>
