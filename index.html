@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=11" />
+  <link rel="stylesheet" href="css/style.css?v=12" />
 </head>
 <body>
   <!-- Ambient Background & Watermark Logo Transparan -->
@@ -118,10 +118,15 @@
         </div>
       </div>
 
+      <!-- Dashboard & Menu Utama (12 Modul) tepat di bawah Dashboard -->
       <div class="sidebar-group">
         <button class="dock-item active" data-nav="dashboard">
           <span class="nav-ico">⊞</span>
           <span>Dashboard</span>
+        </button>
+        <button class="dock-item" data-nav="menu-utama">
+          <span class="nav-ico">🧭</span>
+          <span>Menu Utama</span>
         </button>
       </div>
 
@@ -230,19 +235,19 @@
       </header>
 
       <main class="main-workspace">
+        <!-- DASHBOARD VIEW (Bersih tanpa 12 modul, langsung fokus ringkasan) -->
         <section id="view-dashboard" class="view-section active">
           <div class="workspace-title-row">
             <div>
               <h1 class="page-heading">Dashboard Portal</h1>
-              <p class="page-subheading">Pantau rekap kehadiran pribadi, jadwal harian, dan seluruh layanan administrasi SMK Plus An-Nuur.</p>
+              <p class="page-subheading">Pantau rekap kehadiran pribadi dan status layanan harian SMK Plus An-Nuur.</p>
             </div>
             <div class="workspace-quick-pills">
+              <button class="btn btn-amber-soft" data-nav="menu-utama">🧭 Buka Menu Utama (12 Modul)</button>
               <span class="tag-emerald">● Cloud Terhubung</span>
-              <span class="tag-amber">TP 2026/2027</span>
             </div>
           </div>
 
-          <!-- Top Bento Row: Rekap Catatan Kehadiran Saya + Status Hari Ini -->
           <div class="hero-grid">
             <article class="hero-carousel glass-panel" id="my-attendance-card">
               <div class="carousel-top">
@@ -250,7 +255,7 @@
                   <span class="tag-amber">📋 Kehadiran Pribadi</span>
                   <span class="tag-emerald" id="my-att-period">📅 Bulan Ini</span>
                 </div>
-                <span class="counter-pill" id="my-att-rate">100% Aktif</span>
+                <span class="counter-pill" id="my-att-rate">100% Kehadiran</span>
               </div>
 
               <div class="carousel-body">
@@ -279,17 +284,20 @@
                 <span class="tag-emerald" id="widget-presensi-badge">100% Hadir</span>
               </div>
               <div class="quick-trio">
-                <button class="quick-btn" data-nav="profil">👤<span>Profil</span></button>
+                <button class="quick-btn" data-nav="menu-utama">🧭<span>Menu Utama</span></button>
                 <button class="quick-btn" data-module="kalender">📅<span>Kalender</span></button>
                 <button class="quick-btn" data-module="buku-tamu">📖<span>Tamu</span></button>
               </div>
             </aside>
           </div>
+        </section>
 
-          <section class="shortcut-section glass-panel">
+        <!-- MENU UTAMA VIEW (Berisi 12 Modul Lengkap di bawah Dashboard) -->
+        <section id="view-menu-utama" class="view-section hidden">
+          <div class="shortcut-section glass-panel">
             <div class="shortcut-header">
               <div>
-                <h2>Shortcut Saya (<span id="shortcut-count">12</span> Modul)</h2>
+                <h2>Menu Utama (<span id="shortcut-count">12</span> Modul)</h2>
                 <small class="text-muted">Pilih modul kerja untuk membuka formulir dan data real-time</small>
               </div>
               <div class="shortcut-tools">
@@ -303,13 +311,14 @@
               </div>
             </div>
             <div class="shortcut-grid" id="shortcut-grid"></div>
-          </section>
+          </div>
         </section>
 
+        <!-- DYNAMIC MODULE WORKSPACE VIEW -->
         <section id="view-module" class="view-section hidden">
           <div class="module-container glass-panel">
             <div class="module-topbar">
-              <button class="btn btn-outline" id="btn-back-dashboard">← Kembali ke Dashboard</button>
+              <button class="btn btn-outline" id="btn-back-dashboard">← Kembali ke Menu Utama</button>
               <div class="module-heading">
                 <h2 id="module-title">Judul Modul</h2>
                 <small class="text-muted" id="module-subtitle">Deskripsi modul</small>
@@ -329,7 +338,7 @@
         <h3 id="modal-title">Pencarian Cepat</h3>
         <button class="mini-btn" id="btn-close-modal">✕</button>
       </div>
-      <div class="modal-content" id="modal-content"></div>
+      <div class="modal-content" id="modal-body"></div>
     </div>
   </div>
 

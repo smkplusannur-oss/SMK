@@ -73,7 +73,6 @@ function getMyAttendanceSummary(s) {
   const myIzins = izins.filter((i) => matchPerson(i.nama || i.guru || i.pemohon));
   const myPikets = pikets.filter((p) => matchPerson(p.petugas || p.guru || p.nama));
 
-  // Jika akun baru belum memiliki entri pribadi spesifik, tampilkan ringkasan unit agar tetap informatif
   const effectiveAgendas = myAgendas.length > 0 ? myAgendas : agendas;
   const effectivePikets = myPikets.length > 0 ? myPikets : pikets;
 
@@ -240,12 +239,38 @@ function renderShortcuts() {
   });
 }
 
+function switchView(viewId) {
+  ['view-dashboard', 'view-menu-utama', 'view-module'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id === viewId) {
+      el.classList.remove('hidden');
+      el.classList.add('active');
+    } else {
+      el.classList.remove('active');
+      el.classList.add('hidden');
+    }
+  });
+}
+
+function showDashboard() {
+  activeModuleId = null;
+  switchView('view-dashboard');
+  updateDockState('dashboard');
+}
+
+function showMenuUtama() {
+  activeModuleId = null;
+  renderShortcuts();
+  switchView('view-menu-utama');
+  updateDockState('menu-utama');
+}
+
 function openModule(id) {
   const mod = MODULES[id];
   if (!mod) return;
   activeModuleId = id;
-  document.getElementById('view-dashboard')?.classList.replace('active', 'hidden');
-  document.getElementById('view-module')?.classList.replace('hidden', 'active');
+  switchView('view-module');
   document.getElementById('module-title').textContent = `${mod.meta.icon} ${mod.meta.title}`;
   document.getElementById('module-subtitle').textContent = `Modul ${mod.meta.title} — Terhubung ke Google Sheets SMK Plus An-Nuur`;
   mod.render(document.getElementById('module-content'));
@@ -256,8 +281,7 @@ function openProfilView() {
   activeModuleId = 'profil';
   const s = getState();
   const activeAccount = s.currentUser || s.user;
-  document.getElementById('view-dashboard')?.classList.replace('active', 'hidden');
-  document.getElementById('view-module')?.classList.replace('hidden', 'active');
+  switchView('view-module');
   document.getElementById('module-title').textContent = '👤 Profil Saya';
   document.getElementById('module-subtitle').textContent = `Akun aktif: ${activeAccount.username || '-'} (${isAdmin() ? 'Administrator' : 'Guru / Staf'})`;
   const body = document.getElementById('module-content');
@@ -291,13 +315,6 @@ function openProfilView() {
   updateDockState('profil');
 }
 
-function showDashboard() {
-  activeModuleId = null;
-  document.getElementById('view-module')?.classList.replace('active', 'hidden');
-  document.getElementById('view-dashboard')?.classList.replace('hidden', 'active');
-  updateDockState('dashboard');
-}
-
 function updateDockState(target) {
   document.querySelectorAll('.dock-item[data-nav], .dock-item[data-module]').forEach((btn) => {
     const key = btn.dataset.nav || btn.dataset.module;
@@ -322,7 +339,7 @@ function bindEvents() {
   };
 
   on('brand-home', 'onclick', showDashboard);
-  on('btn-back-dashboard', 'onclick', showDashboard);
+  on('btn-back-dashboard', 'onclick', showMenuUtama);
   on('user-profile-pill', 'onclick', openProfilView);
 
   // Interaksi Tali Sakelar Lampu
@@ -416,11 +433,12 @@ function bindEvents() {
     }, 'Anda telah keluar dari sesi');
   });
 
-  // Navigasi Dock & Quick Trio
+  // Navigasi Sidebar & Tombol
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.onclick = () => {
       playClickSound();
       if (el.dataset.nav === 'dashboard') showDashboard();
+      if (el.dataset.nav === 'menu-utama') showMenuUtama();
       if (el.dataset.nav === 'profil') openProfilView();
     };
   });
@@ -463,7 +481,7 @@ function bindEvents() {
     `);
   });
 
-  // Filter Kategori Shortcut
+  // Filter Kategori Menu Utama
   document.querySelectorAll('#category-tabs .tab-btn').forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll('#category-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
@@ -473,7 +491,7 @@ function bindEvents() {
     };
   });
 
-  // Atur Visibilitas Shortcut
+  // Atur Visibilitas Modul di Menu Utama
   on('btn-customize-shortcut', 'onclick', () => {
     const s = getState();
     const html = s.shortcutOrder.map((id) => {
@@ -484,7 +502,7 @@ function bindEvents() {
         <span>${m.meta.icon} <strong>${m.meta.title}</strong></span>
       </label>`;
     }).join('');
-    openModal('Atur Tampilan Shortcut Saya', html);
+    openModal('Atur Tampilan Menu Utama', html);
     document.querySelectorAll('[data-sc-toggle]').forEach((cb) => {
       cb.onchange = () => {
         const id = cb.dataset.scToggle;
