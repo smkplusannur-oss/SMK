@@ -3,297 +3,385 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>SMK Plus An-Nuur — Sistem Manajemen Sekolah</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=7" />
+  <title>Portal Manajemen — SMK Plus An-Nuur</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=8" />
 </head>
 <body>
-  <!-- Background Ambient & Watermark Logo Transparan -->
+  <!-- Ambient Background & Watermark Logo Transparan -->
   <div class="ambient-bg" aria-hidden="true">
     <div class="orb orb-1"></div>
     <div class="orb orb-2"></div>
     <div class="watermark-wrap" id="watermark-wrap">
-      <div id="watermark-logo"></div>
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <linearGradient id="shieldGold" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#fde047" />
+            <stop offset="100%" stop-color="#eab308" />
+          </linearGradient>
+        </defs>
+        <polygon points="100,12 184,72 152,182 48,182 16,72" fill="url(#shieldGold)" stroke="#064e3b" stroke-width="5" />
+        <circle cx="100" cy="108" r="56" fill="#dc2626" />
+        <circle cx="100" cy="108" r="40" fill="#fef08a" />
+        <path d="M95,74 L105,74 L108,118 L92,118 Z" fill="#0284c7" />
+        <polygon points="100,64 106,75 94,75" fill="#38bdf8" />
+        <path d="M72,116 Q100,124 128,116 L124,132 Q100,140 76,132 Z" fill="#0f172a" />
+        <text x="100" y="156" text-anchor="middle" font-size="11" font-weight="800" fill="#1e293b">SUKARAME</text>
+      </svg>
     </div>
   </div>
 
-  <!-- Interactive Lamp Login Screen (Admin & Guru) -->
-  <div id="lock-screen" class="lamp-login-screen">
-    <div class="lamp-ambient-glow" id="lamp-ambient-glow"></div>
-
+  <!-- INTERACTIVE LAMP LOGIN SCREEN -->
+  <section id="lamp-login-screen" class="lamp-login-screen">
+    <div class="lamp-ambient-glow"></div>
     <div class="lamp-stage">
-      <!-- Sisi Kiri: Lampu Berdiri & Tali Sakelar Interaktif -->
       <div class="lamp-left-col">
         <div class="lamp-brand-badge">
-          <div id="lock-logo" class="lock-logo-mini"></div>
+          <div class="lock-logo-mini">
+            <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+              <polygon points="100,12 184,72 152,182 48,182 16,72" fill="#facc15" stroke="#064e3b" stroke-width="6" />
+              <circle cx="100" cy="108" r="56" fill="#dc2626" />
+              <circle cx="100" cy="108" r="40" fill="#fef08a" />
+              <path d="M95,74 L105,74 L108,118 L92,118 Z" fill="#0284c7" />
+              <path d="M72,116 Q100,124 128,116 L124,132 Q100,140 76,132 Z" fill="#0f172a" />
+            </svg>
+          </div>
           <div>
             <strong>SMK PLUS AN-NUUR</strong>
-            <small>Kec. Sukarame • SALL ◈ Karya</small>
+            <small>SALL ◆ KARYA • Sukarame</small>
           </div>
         </div>
 
-        <div class="floor-lamp-wrapper" id="lamp-toggle-area" title="Klik atau tarik tali lampu untuk menyalakan/mematikan">
-          <svg class="floor-lamp-svg" viewBox="0 0 260 440" xmlns="http://www.w3.org/2000/svg">
+        <div class="floor-lamp-wrapper" id="lamp-toggle-trigger" title="Klik / Tarik tali lampu untuk menyalakan">
+          <svg class="floor-lamp-svg" viewBox="0 0 240 310" xmlns="http://www.w3.org/2000/svg">
             <defs>
-              <radialGradient id="lampConeGrad" cx="50%" cy="0%" r="85%">
-                <stop offset="0%" stop-color="#FDE68A" stop-opacity="0.72" />
-                <stop offset="45%" stop-color="#F59E0B" stop-opacity="0.24" />
-                <stop offset="100%" stop-color="#F59E0B" stop-opacity="0" />
+              <linearGradient id="shadeOffGrad" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0%" stop-color="#334155" />
+                <stop offset="100%" stop-color="#1e293b" />
+              </linearGradient>
+              <linearGradient id="shadeOnGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="#fde68a" />
+                <stop offset="55%" stop-color="#f59e0b" />
+                <stop offset="100%" stop-color="#d97706" />
+              </linearGradient>
+              <linearGradient id="coneGrad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stop-color="rgba(251, 191, 36, 0.48)" />
+                <stop offset="70%" stop-color="rgba(245, 158, 11, 0.14)" />
+                <stop offset="100%" stop-color="rgba(245, 158, 11, 0)" />
+              </linearGradient>
+              <radialGradient id="floorPoolGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="rgba(251, 191, 36, 0.45)" />
+                <stop offset="100%" stop-color="rgba(251, 191, 36, 0)" />
               </radialGradient>
-              <linearGradient id="shadeOffGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#1E242B" />
-                <stop offset="50%" stop-color="#323B46" />
-                <stop offset="100%" stop-color="#171C22" />
-              </linearGradient>
-              <linearGradient id="shadeOnGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-                <stop offset="0%" stop-color="#F59E0B" />
-                <stop offset="50%" stop-color="#FEF3C7" />
-                <stop offset="100%" stop-color="#D97706" />
-              </linearGradient>
             </defs>
 
-            <!-- Sorotan Cahaya Ke Bawah & Ke Samping Saat Menyala -->
-            <polygon class="lamp-light-cone" points="82,126 178,126 260,395 0,395" fill="url(#lampConeGrad)" />
-            <ellipse class="lamp-floor-pool" cx="130" cy="396" rx="115" ry="18" fill="rgba(251, 191, 36, 0.28)" />
+            <ellipse class="lamp-floor-pool" cx="120" cy="288" rx="95" ry="16" fill="url(#floorPoolGrad)" />
+            <polygon class="lamp-light-cone" points="74,126 166,126 226,288 14,288" fill="url(#coneGrad)" />
+            <rect x="116" y="122" width="8" height="160" rx="4" fill="#64748b" />
+            <ellipse cx="120" cy="284" rx="42" ry="8" fill="#475569" />
+            <ellipse class="lamp-bulb" cx="120" cy="126" rx="18" ry="10" fill="#fef08a" />
+            <polygon class="lamp-shade" points="82,48 158,48 176,126 64,126" fill="url(#shadeOffGrad)" stroke="rgba(255,255,255,0.16)" stroke-width="1.5" />
 
-            <!-- Tiang & Alas Lampu -->
-            <rect x="126" y="125" width="8" height="266" rx="4" fill="#4B5563" />
-            <ellipse cx="130" cy="393" rx="46" ry="9" fill="#374151" />
-            <ellipse cx="130" cy="391" rx="34" ry="5" fill="#6B7280" />
-
-            <!-- Bohlam di Bawah Kap -->
-            <circle class="lamp-bulb" cx="130" cy="130" r="11" fill="#FDE047" />
-
-            <!-- Kap Lampu -->
-            <path class="lamp-shade" d="M88,48 L172,48 L194,126 L66,126 Z" fill="url(#shadeOffGrad)" />
-            <ellipse cx="130" cy="48" rx="42" ry="6" fill="#111827" />
-
-            <!-- Tali Sakelar Tarik (Pull Cord) -->
             <g class="lamp-pull-cord" id="lamp-pull-cord">
-              <line x1="162" y1="126" x2="162" y2="205" stroke="#D1D5DB" stroke-width="2.5" stroke-linecap="round" />
-              <circle cx="162" cy="211" r="6.5" fill="#F59E0B" stroke="#FEF3C7" stroke-width="1.5" />
+              <line x1="162" y1="126" x2="162" y2="182" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="3,2" />
+              <circle cx="162" cy="187" r="6" fill="#f59e0b" stroke="#fef3c7" stroke-width="1.5" />
             </g>
           </svg>
-          <p class="lamp-hint" id="lamp-hint-text">💡 Klik tali lampu untuk menyalakan cahaya</p>
+          <span class="lamp-hint" id="lamp-hint-text">💡 Tarik / klik tali lampu untuk membuka portal</span>
         </div>
       </div>
 
-      <!-- Sisi Kanan: Panel Form Login Kaca yang Terang Saat Lampu Menyala -->
-      <div class="lamp-right-col">
-        <div class="lamp-login-card" id="lamp-login-card">
-          <div class="lamp-card-tag">PORTAL AKSES SEKOLAH</div>
-          <h2>Selamat Datang.</h2>
-          <p class="text-muted">Silakan masuk menggunakan akun Administrator atau Guru.</p>
+      <div class="lamp-login-card" id="lamp-login-card">
+        <div class="lamp-card-tag">PORTAL TERPADU • AKSES GURU &amp; ADMIN</div>
+        <h2>Selamat Datang</h2>
+        <p class="text-muted" style="font-size:0.84rem;margin-bottom:16px;">Masuk menggunakan akun guru atau administrator sekolah.</p>
 
-          <form id="form-login" class="mt-4">
-            <div class="form-group">
-              <label>Username</label>
-              <input type="text" id="login-username" required placeholder="Masukkan username..." autocomplete="username" />
-            </div>
-            <div class="form-group">
-              <label>Password</label>
-              <input type="password" id="login-password" required placeholder="Masukkan password..." autocomplete="current-password" />
-            </div>
-
-            <div class="lamp-form-row">
-              <label class="remember-label">
-                <input type="checkbox" id="remember-me" checked />
-                <span>Ingat sesi masuk</span>
-              </label>
-              <span class="lamp-role-note">Admin &amp; PTK</span>
-            </div>
-
-            <button type="submit" class="btn-lamp-submit">Masuk ke Dashboard</button>
-          </form>
+        <form id="lamp-login-form">
+          <div class="form-group">
+            <label for="login-username">Username / Email Belajar.id</label>
+            <input type="text" id="login-username" placeholder="Contoh: admin atau nama@guru.smk.belajar.id" required autocomplete="username" />
           </div>
+          <div class="form-group">
+            <label for="login-password">Kata Sandi</label>
+            <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password" />
+          </div>
+
+          <div class="lamp-form-row">
+            <label class="remember-label">
+              <input type="checkbox" id="login-remember" checked />
+              <span>Ingat sesi saya</span>
+            </label>
+            <span class="lamp-role-note">Multi-Role Aktif</span>
+          </div>
+
+          <button type="submit" class="btn-lamp-submit">Masuk ke Portal →</button>
+        </form>
+
+        <div class="lamp-footer-note">
+          Default Admin: <strong>admin</strong> / <strong>annuur2026</strong>
         </div>
       </div>
     </div>
-  </div>
+  </section>
 
-  <!-- Main App Shell (Full Viewport) -->
-  <div id="app-shell" class="app-shell">
-    <!-- Top Floating Glass Header -->
-    <header class="glass-panel top-header">
-      <div class="brand-group" id="brand-home" title="Kembali ke Dashboard">
-        <div id="header-logo" class="header-logo"></div>
+  <!-- MAIN APPLICATION SHELL (BENTO SAAS LAYOUT) -->
+  <div class="app-shell">
+    <!-- LEFT SIDEBAR (Gaya Referensi: Brand di Atas, Menu Utama & Modul di Tengah, Profil di Bawah) -->
+    <aside class="left-sidebar glass-panel" id="bottom-dock">
+      <!-- Brand Header di Puncak Sidebar -->
+      <div class="sidebar-brand" id="brand-home-btn" title="Kembali ke Dashboard">
+        <div class="header-logo">
+          <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+            <polygon points="100,12 184,72 152,182 48,182 16,72" fill="#facc15" stroke="#064e3b" stroke-width="6" />
+            <circle cx="100" cy="108" r="56" fill="#dc2626" />
+            <circle cx="100" cy="108" r="40" fill="#fef08a" />
+            <path d="M95,74 L105,74 L108,118 L92,118 Z" fill="#0284c7" />
+            <path d="M72,116 Q100,124 128,116 L124,132 Q100,140 76,132 Z" fill="#0f172a" />
+          </svg>
+        </div>
         <div class="brand-text">
           <div class="brand-title">
             <span>SMK PLUS AN-NUUR</span>
-            <span class="badge-pill">SUKARAME</span>
           </div>
-          <div class="brand-sub">SALL <span>◈</span> KARYA</div>
+          <div class="brand-sub">SALL <span>◆</span> KARYA • SUKARAME</div>
         </div>
       </div>
 
-      <button id="btn-open-search" class="search-trigger">
-        <span>🔍 Cari menu atau fitur...</span>
-        <kbd>Ctrl+K</kbd>
-      </button>
+      <!-- Tombol Dashboard Utama -->
+      <div class="sidebar-group">
+        <button class="dock-item active" data-target="dashboard">
+          <span class="nav-ico">⊞</span>
+          <span>Dashboard</span>
+        </button>
+      </div>
 
-      <div class="header-actions">
-        <div class="popover-wrapper">
-          <button id="btn-watermark-toggle" class="icon-btn" title="Atur Transparansi Logo Latar">🖼️</button>
-          <div id="watermark-popover" class="glass-panel popover hidden">
-            <div class="popover-header">
-              <span>Transparansi Logo</span>
-              <strong id="watermark-val">14%</strong>
-            </div>
-            <input type="range" id="watermark-slider" min="0" max="35" value="14" />
-          </div>
-        </div>
+      <!-- Grup Menu Navigasi Inti -->
+      <div class="sidebar-group">
+        <div class="sidebar-label">NAVIGASI UTAMA</div>
+        <button class="dock-item" data-target="module" data-module="profil">
+          <span class="nav-ico">👤</span>
+          <span>Profil Saya</span>
+        </button>
+        <button class="dock-item" data-target="module" data-module="kalender">
+          <span class="nav-ico">📅</span>
+          <span>Kalender Akademik</span>
+        </button>
+        <button class="dock-item" data-target="module" data-module="tamu">
+          <span class="nav-ico">📖</span>
+          <span>Buku Tamu</span>
+        </button>
+        <button class="dock-item hidden" id="dock-kelola-guru" data-target="module" data-module="kelola-guru">
+          <span class="nav-ico">🔐</span>
+          <span>Kelola Akun Guru</span>
+        </button>
+      </div>
 
-        <button id="btn-theme-toggle" class="icon-btn" title="Ganti Nuansa Warna">🎨</button>
+      <!-- Grup Akses Cepat Layanan -->
+      <div class="sidebar-group">
+        <div class="sidebar-label">LAYANAN SEKOLAH</div>
+        <button class="dock-item" data-target="module" data-module="presensi">
+          <span class="nav-ico">✅</span>
+          <span>Presensi &amp; Jurnal</span>
+        </button>
+        <button class="dock-item" data-target="module" data-module="jadwal">
+          <span class="nav-ico">🕒</span>
+          <span>Jadwal Pelajaran</span>
+        </button>
+        <button class="dock-item" data-target="module" data-module="nilai">
+          <span class="nav-ico">📊</span>
+          <span>Rekap Nilai &amp; Rapor</span>
+        </button>
+        <button class="dock-item" data-target="module" data-module="surat">
+          <span class="nav-ico">✉️</span>
+          <span>Persuratan &amp; SK</span>
+        </button>
+      </div>
 
-        <div class="popover-wrapper">
-          <button id="btn-notif-toggle" class="icon-btn" title="Notifikasi">
-            🔔 <span id="notif-badge" class="notif-badge">0</span>
-          </button>
-          <div id="notif-popover" class="glass-panel popover notif-popover hidden">
-            <div class="popover-header">
-              <strong>Notifikasi Terpadu</strong>
-              <button id="btn-mark-read" class="link-btn">Tandai dibaca</button>
-            </div>
-            <div id="notif-list" class="notif-list"></div>
-          </div>
-        </div>
-
-        <button id="btn-sound-toggle" class="icon-btn" title="Suara Interaksi">🔊</button>
-        <button id="btn-fullscreen" class="icon-btn" title="Layar Penuh">⛶</button>
-
-        <div id="user-profile-pill" class="user-pill" title="Buka Profil Saya">
-          <div id="header-avatar" class="avatar-circle">AF</div>
+      <!-- Footer Sidebar: Profil Pengguna + Tutup Semua + Keluar -->
+      <div class="sidebar-footer">
+        <div class="sidebar-user-card" id="user-profile-pill" title="Buka Profil Saya">
+          <div class="avatar-circle" id="user-avatar">AD</div>
           <div class="user-meta">
-            <strong id="header-user-name">Azi Ahmad Fauzan, S.Pd.</strong>
-            <small id="header-user-role">Staf Divisi Keuangan</small>
+            <strong id="user-display-name">Administrator</strong>
+            <small id="user-display-role">Admin Utama</small>
           </div>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button class="dock-item mini-footer-btn" id="btn-close-all" title="Kembali ke Dashboard">
+            <span>👁️ Tutup Semua</span>
+          </button>
+          <button class="dock-item danger mini-footer-btn" id="btn-logout" title="Keluar dari Portal">
+            <span>↪ Keluar</span>
+          </button>
         </div>
       </div>
-    </header>
+    </aside>
 
-    <!-- Workspace Utama -->
-    <main id="main-workspace" class="main-workspace">
-      <!-- View: Dashboard -->
-      <section id="view-dashboard" class="view-section active">
-        <!-- Split Hero Bento Grid -->
-        <div class="hero-grid">
-          <!-- Kiri 65%: Carousel Pengumuman -->
-          <div class="glass-panel hero-carousel" id="hero-carousel">
-            <div class="carousel-top">
-              <div class="carousel-tags">
-                <span id="slide-tag" class="tag-amber">Info</span>
-                <span id="slide-date" class="text-muted">📅 s.d. 5 Nov 2026</span>
-              </div>
-              <div class="carousel-controls">
-                <span id="slide-counter" class="counter-pill">4 / 5</span>
-                <button id="btn-slide-play" class="mini-btn" title="Jeda/Putar">⏸</button>
-                <button id="btn-slide-prev" class="mini-btn" title="Sebelumnya">‹</button>
-                <button id="btn-slide-next" class="mini-btn" title="Berikutnya">›</button>
-              </div>
-            </div>
-
-            <div class="carousel-body">
-              <h1 id="slide-title">PELAKSANAAN TKA</h1>
-              <p id="slide-desc">Pelaksanaan TKA (gelombang 2 mulai Senin 2 Nov s.d. Kamis 5 Nov). Waktu pelaksanaan 07:00 s.d. 09:00.</p>
-            </div>
-
-            <div class="carousel-bottom">
-              <button id="btn-slide-detail" class="btn btn-amber-soft">✨ Klik untuk detail</button>
-              <div id="slide-dots" class="slide-dots"></div>
-            </div>
-          </div>
-
-          <!-- Kanan 35%: Status Hari Ini & Akses Cepat -->
-          <div class="glass-panel status-widget">
-            <div class="status-top">
-              <span class="tag-emerald">Status Hari Ini</span>
-              <span id="sync-indicator" class="sync-badge">● Tersinkron</span>
-            </div>
-            <div class="clock-block">
-              <div id="live-clock" class="live-clock">00:00:00</div>
-              <div id="live-date" class="text-muted">Selasa, 1 Desember 2026</div>
-            </div>
-            <div class="agenda-box">
-              <div>
-                <small class="text-muted">Ringkasan Sinkronisasi</small>
-                <div id="widget-agenda-text" class="agenda-title">TKA Gel. 2 & Verifikasi SPJ</div>
-              </div>
-              <span id="widget-presensi-badge" class="tag-emerald">98.5% Hadir</span>
-            </div>
-            <div class="quick-trio">
-              <button class="quick-btn" data-nav="profil">👤<span>Profil Saya</span></button>
-              <button class="quick-btn" data-module="kalender">📅<span>Kalender</span></button>
-              <button class="quick-btn" data-module="buku-tamu">📖<span>Buku Tamu</span></button>
-            </div>
-          </div>
+    <!-- RIGHT WORKSPACE AREA -->
+    <div class="workspace-column">
+      <!-- Top Action & Search Bar -->
+      <header class="top-header glass-panel">
+        <div class="mobile-brand-inline" id="mobile-brand-btn">
+          <span class="badge-pill">SUKARAME</span>
+          <strong>SMK PLUS AN-NUUR</strong>
         </div>
 
-        <!-- Shortcut Saya (12 Modul Terpisah) -->
-        <div class="glass-panel shortcut-section">
-          <div class="shortcut-header">
+        <button class="search-trigger" id="btn-open-search" title="Pencarian Cepat (Ctrl+K)">
+          <span>🔍 Cari menu, modul, atau fitur...</span>
+          <kbd>Ctrl+K</kbd>
+        </button>
+
+        <div class="header-actions">
+          <!-- Watermark Opacity Control -->
+          <div class="popover-wrapper">
+            <button class="icon-btn" id="btn-watermark-toggle" title="Atur Transparansi Logo">🖼️</button>
+            <div class="popover glass-panel hidden" id="watermark-popover">
+              <div class="popover-header">
+                <strong>Transparansi Logo</strong>
+                <span id="watermark-value">14%</span>
+              </div>
+              <input type="range" id="watermark-slider" min="0" max="45" value="14" />
+            </div>
+          </div>
+
+          <button class="icon-btn" id="btn-theme-toggle" title="Ganti Tema Warna">🎨</button>
+
+          <!-- Notifications -->
+          <div class="popover-wrapper">
+            <button class="icon-btn" id="btn-notif-toggle" title="Pemberitahuan">
+              🔔 <span class="notif-badge" id="notif-badge">4</span>
+            </button>
+            <div class="popover notif-popover glass-panel hidden" id="notif-popover">
+              <div class="popover-header">
+                <strong>Pemberitahuan</strong>
+                <button class="link-btn" id="btn-mark-read">Tandai dibaca</button>
+              </div>
+              <div class="notif-list" id="notif-list"></div>
+            </div>
+          </div>
+
+          <button class="icon-btn" id="btn-sound-toggle" title="Suara Notifikasi">🔊</button>
+          <button class="icon-btn" id="btn-fullscreen" title="Layar Penuh">⛶</button>
+        </div>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="main-workspace">
+        <!-- DASHBOARD VIEW -->
+        <section id="view-dashboard" class="view-section active">
+          <!-- Page Title Header (Seperti "Reports" di referensi) -->
+          <div class="workspace-title-row">
             <div>
-              <h2>Fitur Saya</h2>
-              <small class="text-muted"><span id="shortcut-count">12</span> menu • tersinkron otomatis ke database smk</small>
+              <h1 class="page-heading">Dashboard Portal</h1>
+              <p class="page-subheading">Kelola pengumuman, pemantauan harian, dan seluruh layanan administrasi SMK Plus An-Nuur.</p>
             </div>
-            <div class="shortcut-tools">
-              <div class="filter-tabs" id="category-tabs">
-                <button class="tab-btn active" data-cat="all">Semua</button>
-                <button class="tab-btn" data-cat="akademik">Akademik</button>
-                <button class="tab-btn" data-cat="administrasi">Administrasi</button>
-                <button class="tab-btn" data-cat="layanan">Layanan</button>
+            <div class="workspace-quick-pills">
+              <span class="tag-emerald">● Cloud Terhubung</span>
+              <span class="tag-amber">TP 2026/2027</span>
+            </div>
+          </div>
+
+          <!-- Top Bento Row: Announcement Carousel + Status & Live Clock -->
+          <div class="hero-grid">
+            <article class="hero-carousel glass-panel">
+              <div class="carousel-top">
+                <div class="carousel-tags">
+                  <span class="tag-amber" id="slide-category">Pengumuman</span>
+                  <span class="tag-emerald" id="slide-date">📅 Hari Ini</span>
+                </div>
+                <div class="carousel-controls">
+                  <span class="counter-pill" id="slide-counter">1 / 5</span>
+                  <button class="mini-btn" id="btn-slide-play" title="Jeda / Putar">⏸</button>
+                  <button class="mini-btn" id="btn-slide-prev" title="Sebelumnya">‹</button>
+                  <button class="mini-btn" id="btn-slide-next" title="Berikutnya">›</button>
+                </div>
               </div>
-              <button id="btn-customize-shortcut" class="btn btn-outline">⚙️ Atur</button>
-            </div>
+              <div class="carousel-body">
+                <h2 id="slide-title">Memuat Informasi Sekolah...</h2>
+                <p id="slide-desc">Silakan tunggu sebentar.</p>
+              </div>
+              <div class="carousel-bottom">
+                <button class="btn btn-amber-soft" id="btn-slide-detail">✨ Klik untuk detail</button>
+                <div class="slide-dots" id="slide-dots"></div>
+              </div>
+            </article>
+
+            <aside class="status-widget glass-panel">
+              <div class="status-top">
+                <span class="tag-emerald">Status Hari Ini</span>
+                <span class="sync-badge" id="sync-status">● Tersinkron</span>
+              </div>
+              <div class="live-clock" id="live-clock">00:00:00</div>
+              <div class="live-date text-muted" id="live-date">Memuat tanggal...</div>
+              <div class="agenda-box">
+                <div>
+                  <small class="text-muted">Ringkasan Sinkronisasi</small>
+                  <div class="agenda-title" id="agenda-summary">0 Todo Aktif • 0 Tamu</div>
+                </div>
+                <span class="tag-emerald" id="attendance-summary">100% Hadir</span>
+              </div>
+              <div class="quick-trio">
+                <button class="quick-btn" data-open-module="profil">👤<span>Profil</span></button>
+                <button class="quick-btn" data-open-module="kalender">📅<span>Kalender</span></button>
+                <button class="quick-btn" data-open-module="tamu">📖<span>Tamu</span></button>
+              </div>
+            </aside>
           </div>
 
-          <div id="shortcut-grid" class="shortcut-grid"></div>
-        </div>
-      </section>
-
-      <!-- View: Halaman Modul / Profil / Kalender Akademik -->
-      <section id="view-module" class="view-section hidden">
-        <div class="glass-panel module-container">
-          <div class="module-topbar">
-            <button id="btn-back-dashboard" class="btn btn-outline">← Kembali ke Dashboard</button>
-            <div class="module-heading">
-              <h2 id="module-title">Judul Modul</h2>
-              <p id="module-subtitle" class="text-muted">Deskripsi modul</p>
+          <!-- Bottom Bento Panel: Shortcut Saya (12 Modul) -->
+          <section class="shortcut-section glass-panel">
+            <div class="shortcut-header">
+              <div>
+                <h2>Shortcut Layanan &amp; Modul</h2>
+                <small class="text-muted">Pilih modul kerja untuk membuka formulir dan data real-time</small>
+              </div>
+              <div class="shortcut-tools">
+                <div class="filter-tabs" id="shortcut-tabs">
+                  <button class="tab-btn active" data-filter="all">Semua</button>
+                  <button class="tab-btn" data-filter="akademik">Akademik</button>
+                  <button class="tab-btn" data-filter="administrasi">Administrasi</button>
+                  <button class="tab-btn" data-filter="utilitas">Utilitas</button>
+                </div>
+                <button class="btn btn-outline btn-sm" id="btn-reset-shortcuts">Reset</button>
+              </div>
             </div>
-            <span class="sync-badge">● Auto-Sync Aktif</span>
+            <div class="shortcut-grid" id="shortcut-grid"></div>
+          </section>
+        </section>
+
+        <!-- DYNAMIC MODULE WORKSPACE VIEW -->
+        <section id="view-module" class="view-section hidden">
+          <div class="module-container glass-panel">
+            <div class="module-topbar">
+              <button class="btn btn-outline" id="btn-back-dashboard">← Kembali ke Dashboard</button>
+              <div class="module-heading">
+                <h2 id="module-title">Judul Modul</h2>
+                <small class="text-muted" id="module-subtitle">Deskripsi modul</small>
+              </div>
+              <div class="module-actions" id="module-header-actions"></div>
+            </div>
+            <div class="module-body" id="module-body"></div>
           </div>
-          <div id="module-content" class="module-content"></div>
-        </div>
-      </section>
-    </main>
-
-    <!-- Floating Bottom Glass Dock -->
-    <nav class="glass-panel bottom-dock">
-      <button class="dock-item active" data-nav="dashboard">⊞ Dashboard</button>
-      <button class="dock-item" data-nav="profil">👤 Profil Saya</button>
-      <button class="dock-item" data-module="kalender">📅 Kalender Akademik</button>
-      <button class="dock-item" data-module="buku-tamu">📖 Buku Tamu</button>
-      <button id="dock-admin-users" class="dock-item hidden" data-module="data-pegawai">🔐 Kelola Akun Guru</button>
-      <div class="dock-divider"></div>
-      <button id="btn-focus-mode" class="dock-item">👁️ Tutup Semua</button>
-      <button id="btn-logout" class="dock-item danger">↪ Keluar</button>
-    </nav>
-  </div>
-
-  <!-- Modal Global (Detail Pengumuman, Atur Shortcut, Command Palette) -->
-  <div id="global-modal" class="modal-backdrop hidden">
-    <div class="glass-panel modal-box">
-      <div class="modal-header">
-        <h3 id="modal-title">Judul Modal</h3>
-        <button id="btn-close-modal" class="mini-btn">✕</button>
-      </div>
-      <div id="modal-body" class="modal-body"></div>
+        </section>
+      </main>
     </div>
   </div>
 
-  <!-- Toast Notification -->
-  <div id="toast-container" class="toast-container"></div>
+  <!-- Search / Detail Modal -->
+  <div class="modal-backdrop hidden" id="modal-backdrop">
+    <div class="modal-box glass-panel">
+      <div class="modal-header">
+        <h3 id="modal-title">Pencarian Cepat</h3>
+        <button class="mini-btn" id="btn-close-modal">✕</button>
+      </div>
+      <div class="modal-content" id="modal-content"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="js/app.js"></script>
 </body>
