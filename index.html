@@ -128,7 +128,7 @@
 
   <!-- MAIN APPLICATION SHELL (BENTO SAAS LAYOUT) -->
   <div class="app-shell">
-    <!-- LEFT SIDEBAR (Gaya Referensi: Brand di Atas, Menu Utama & Modul di Tengah, Profil di Bawah) -->
+    <!-- LEFT SIDEBAR -->
     <aside class="left-sidebar glass-panel" id="bottom-dock">
       <!-- Brand Header di Puncak Sidebar -->
       <div class="sidebar-brand" id="brand-home-btn" title="Kembali ke Dashboard">
@@ -271,7 +271,7 @@
       <main class="main-workspace">
         <!-- DASHBOARD VIEW -->
         <section id="view-dashboard" class="view-section active">
-          <!-- Page Title Header (Seperti "Reports" di referensi) -->
+          <!-- Page Title Header -->
           <div class="workspace-title-row">
             <div>
               <h1 class="page-heading">Dashboard Portal</h1>
@@ -384,5 +384,66 @@
   <div class="toast-container" id="toast-container"></div>
 
   <script type="module" src="js/app.js"></script>
+  <script>
+    (function initLampSwitch() {
+      const lampScreen = document.getElementById('lamp-login-screen');
+      const lampTrigger = document.getElementById('lamp-toggle-trigger');
+      const pullCord = document.getElementById('lamp-pull-cord');
+      const hintText = document.getElementById('lamp-hint-text');
+      const usernameInput = document.getElementById('login-username');
+
+      if (!lampScreen || !lampTrigger) return;
+
+      let startY = 0;
+      let lastToggle = 0;
+
+      function toggleLamp() {
+        const now = Date.now();
+        if (now - lastToggle < 280) return;
+        lastToggle = now;
+
+        if (pullCord) {
+          pullCord.classList.add('pulling');
+          setTimeout(() => pullCord.classList.remove('pulling'), 260);
+        }
+
+        const isOn = lampScreen.classList.toggle('lamp-on');
+
+        if (hintText) {
+          hintText.textContent = isOn
+            ? '✨ Lampu menyala! Silakan masukkan akun Anda (klik tali lagi untuk mematikan)'
+            : '💡 Tarik / klik tali lampu untuk membuka portal';
+        }
+
+        if (isOn && usernameInput) {
+          setTimeout(() => usernameInput.focus(), 200);
+        }
+      }
+
+      // Mendukung klik di PC & tap di HP (dengan pengaman debounce 280ms agar tidak bentrok dengan js/app.js)
+      lampTrigger.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        toggleLamp();
+      }, true);
+
+      // Mendukung gestur tarik ke bawah (swipe down) di layar sentuh HP
+      lampTrigger.addEventListener('touchstart', (e) => {
+        if (e.touches && e.touches[0]) {
+          startY = e.touches[0].clientY;
+        }
+      }, { passive: true });
+
+      lampTrigger.addEventListener('touchend', (e) => {
+        if (e.changedTouches && e.changedTouches[0]) {
+          const deltaY = e.changedTouches[0].clientY - startY;
+          if (deltaY > 15) {
+            e.preventDefault();
+            toggleLamp();
+          }
+        }
+      });
+    })();
+  </script>
 </body>
 </html>
