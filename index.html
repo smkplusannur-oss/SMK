@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=10" />
+  <link rel="stylesheet" href="css/style.css?v=11" />
 </head>
 <body>
   <!-- Ambient Background & Watermark Logo Transparan -->
@@ -234,7 +234,7 @@
           <div class="workspace-title-row">
             <div>
               <h1 class="page-heading">Dashboard Portal</h1>
-              <p class="page-subheading">Kelola pengumuman, pemantauan harian, dan seluruh layanan administrasi SMK Plus An-Nuur.</p>
+              <p class="page-subheading">Pantau rekap kehadiran pribadi, jadwal harian, dan seluruh layanan administrasi SMK Plus An-Nuur.</p>
             </div>
             <div class="workspace-quick-pills">
               <span class="tag-emerald">● Cloud Terhubung</span>
@@ -242,27 +242,26 @@
             </div>
           </div>
 
+          <!-- Top Bento Row: Rekap Catatan Kehadiran Saya + Status Hari Ini -->
           <div class="hero-grid">
-            <article class="hero-carousel glass-panel">
+            <article class="hero-carousel glass-panel" id="my-attendance-card">
               <div class="carousel-top">
                 <div class="carousel-tags">
-                  <span class="tag-amber" id="slide-tag">Pengumuman</span>
-                  <span class="tag-emerald" id="slide-date">📅 Hari Ini</span>
+                  <span class="tag-amber">📋 Kehadiran Pribadi</span>
+                  <span class="tag-emerald" id="my-att-period">📅 Bulan Ini</span>
                 </div>
-                <div class="carousel-controls">
-                  <span class="counter-pill" id="slide-counter">1 / 5</span>
-                  <button class="mini-btn" id="btn-slide-play" title="Jeda / Putar">⏸</button>
-                  <button class="mini-btn" id="btn-slide-prev" title="Sebelumnya">‹</button>
-                  <button class="mini-btn" id="btn-slide-next" title="Berikutnya">›</button>
-                </div>
+                <span class="counter-pill" id="my-att-rate">100% Aktif</span>
               </div>
+
               <div class="carousel-body">
-                <h2 id="slide-title">Memuat Informasi Sekolah...</h2>
-                <p id="slide-desc">Silakan tunggu sebentar.</p>
+                <h2 id="my-att-title">Rekap Catatan Kehadiran Saya</h2>
+                <p id="my-att-desc">Memuat ringkasan jurnal mengajar, piket, dan riwayat izin tugas Anda...</p>
+                <div class="my-att-stats" id="my-att-stats"></div>
               </div>
+
               <div class="carousel-bottom">
-                <button class="btn btn-amber-soft" id="btn-slide-detail">✨ Klik untuk detail</button>
-                <div class="slide-dots" id="slide-dots"></div>
+                <button class="btn btn-amber-soft" id="btn-my-att-detail">📑 Lihat Rincian Catatan</button>
+                <button class="btn btn-outline" data-module="agenda-guru">+ Catat Agenda Mengajar</button>
               </div>
             </article>
 
@@ -330,13 +329,13 @@
         <h3 id="modal-title">Pencarian Cepat</h3>
         <button class="mini-btn" id="btn-close-modal">✕</button>
       </div>
-      <div class="modal-content" id="modal-body"></div>
+      <div class="modal-content" id="modal-content"></div>
     </div>
   </div>
 
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- Pengaman Lampu Instan (Bekerja langsung begitu halaman tampil) -->
+  <!-- Pengaman Lampu Instan -->
   <script>
     (function () {
       const lockScreen = document.getElementById('lock-screen');

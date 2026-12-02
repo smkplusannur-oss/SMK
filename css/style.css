@@ -117,7 +117,7 @@ html, body {
   flex-direction: column;
 }
 
-/* LEFT SIDEBAR (Terpadu: Brand -> Nav Groups -> User Profile) */
+/* LEFT SIDEBAR */
 .left-sidebar {
   position: fixed;
   top: 16px;
@@ -229,7 +229,7 @@ html, body {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.22);
 }
 
-/* Sidebar Footer: Profil & Keluar */
+/* Sidebar Footer */
 .sidebar-footer {
   margin-top: auto;
   padding-top: 12px;
@@ -315,7 +315,6 @@ html, body {
   min-width: 0;
 }
 
-/* Top Bar (Search Kiri + Action Icons Kanan) */
 .top-header {
   position: relative;
   z-index: 50;
@@ -404,7 +403,6 @@ html, body {
   border-radius: 99px;
 }
 
-/* Main Workspace */
 .main-workspace {
   position: relative;
   z-index: 10;
@@ -423,7 +421,6 @@ html, body {
   min-width: 0;
 }
 
-/* Workspace Page Title Row (Gaya "Reports" di referensi) */
 .workspace-title-row {
   display: flex;
   align-items: flex-end;
@@ -473,7 +470,7 @@ html, body {
   flex-wrap: wrap;
 }
 
-.carousel-tags, .carousel-controls, .shortcut-tools, .filter-tabs {
+.carousel-tags, .shortcut-tools, .filter-tabs {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -521,30 +518,38 @@ html, body {
 .carousel-body h2 {
   font-size: 1.28rem;
   font-weight: 800;
-  margin-bottom: 6px;
+  margin-bottom: 5px;
 }
 .carousel-body p {
   color: var(--text-muted);
-  font-size: 0.88rem;
-  line-height: 1.5;
+  font-size: 0.86rem;
+  line-height: 1.45;
 }
 
-.slide-dots {
+/* Statistik Rekap Catatan Kehadiran Saya */
+.my-att-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 12px;
+}
+.att-stat-chip {
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.24);
+  border: 1px solid var(--glass-border);
   display: flex;
-  gap: 6px;
+  flex-direction: column;
+  gap: 2px;
 }
-.slide-dot {
-  width: 10px;
-  height: 6px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.2);
-  border: none;
-  cursor: pointer;
-  transition: 0.25s;
+.att-stat-chip .att-num {
+  font-size: 1.2rem;
+  font-weight: 800;
+  color: var(--accent-secondary);
 }
-.slide-dot.active {
-  width: 28px;
-  background: var(--accent-secondary);
+.att-stat-chip small {
+  font-size: 0.72rem;
+  color: var(--text-muted);
 }
 
 /* Status Widget */
@@ -912,7 +917,7 @@ input, select, textarea {
 .mt-4 { margin-top: 16px; }
 
 /* =========================================================
-   INTERACTIVE LAMP LOGIN V3 (TERKUNCI SEBELUM LAMPU DITARIK)
+   INTERACTIVE LAMP LOGIN V3
    ========================================================= */
 .lamp-login-screen {
   position: fixed;
@@ -1209,7 +1214,6 @@ input, select, textarea {
     padding: 10px 12px 76px;
   }
 
-  /* Di layar HP: Sidebar kiri berubah jadi Dock Horizontal Bawah agar konten lega */
   .left-sidebar {
     top: auto;
     bottom: 8px;
@@ -1247,7 +1251,6 @@ input, select, textarea {
     flex-shrink: 0;
   }
 
-  /* Header Atas HP */
   .mobile-brand-inline {
     display: flex;
     min-width: 0;
@@ -1270,7 +1273,6 @@ input, select, textarea {
     height: 31px;
   }
 
-  /* Page Title & Cards di HP */
   .page-heading {
     font-size: 1.25rem;
   }
@@ -1291,7 +1293,6 @@ input, select, textarea {
     align-items: flex-start;
   }
 
-  /* Shortcut 2 Kolom di HP */
   .shortcut-grid {
     grid-template-columns: repeat(2, 1fr);
     gap: 9px;
@@ -1316,7 +1317,6 @@ input, select, textarea {
     line-height: 1.25;
   }
 
-  /* Popup Notifikasi & Transparansi Logo di HP */
   .notif-popover,
   #watermark-popover {
     position: fixed;

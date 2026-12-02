@@ -27,8 +27,6 @@ const MODULES = {
   'buku-tamu': BukuTamu
 };
 
-let slideIndex = 3; // Default ke slide 4/5: PELAKSANAAN TKA
-let slidePlaying = true;
 let activeCategory = 'all';
 let activeModuleId = null;
 
@@ -44,7 +42,6 @@ function setLoginFieldsLocked(isLocked) {
   const passInput = document.getElementById('login-password');
   const submitBtn = document.querySelector('.btn-lamp-submit');
 
-  // Pastikan input selalu aktif (tidak disabled) saat lampu dinyalakan
   if (unameInput) unameInput.disabled = false;
   if (passInput) passInput.disabled = false;
   if (submitBtn) submitBtn.disabled = false;
@@ -54,6 +51,86 @@ function setLoginFieldsLocked(isLocked) {
     if (passInput) passInput.value = '';
   } else if (unameInput) {
     setTimeout(() => unameInput.focus(), 120);
+  }
+}
+
+function getMyAttendanceSummary(s) {
+  const activeAccount = s.currentUser || s.user || { name: 'Administrator' };
+  const userNameLower = String(activeAccount.name || '').trim().toLowerCase();
+  const firstWord = userNameLower.split(/[\s,]+/)[0] || '';
+
+  const matchPerson = (text) => {
+    if (!text) return false;
+    const t = String(text).toLowerCase();
+    return t.includes(userNameLower) || (firstWord.length >= 3 && t.includes(firstWord));
+  };
+
+  const agendas = Array.isArray(s.agendaGuru) ? s.agendaGuru : [];
+  const izins = Array.isArray(s.izinTugas) ? s.izinTugas : [];
+  const pikets = Array.isArray(s.piket) ? s.piket : [];
+
+  const myAgendas = agendas.filter((a) => matchPerson(a.guru || a.nama || a.pengajar));
+  const myIzins = izins.filter((i) => matchPerson(i.nama || i.guru || i.pemohon));
+  const myPikets = pikets.filter((p) => matchPerson(p.petugas || p.guru || p.nama));
+
+  // Jika akun baru belum memiliki entri pribadi spesifik, tampilkan ringkasan unit agar tetap informatif
+  const effectiveAgendas = myAgendas.length > 0 ? myAgendas : agendas;
+  const effectivePikets = myPikets.length > 0 ? myPikets : pikets;
+
+  const totalHadir = effectiveAgendas.length + effectivePikets.length;
+  const totalIzin = myIzins.length;
+  const totalSemua = totalHadir + totalIzin;
+  const persentase = totalSemua > 0 ? Math.round((totalHadir / totalSemua) * 100) : 100;
+
+  return {
+    accountName: activeAccount.name,
+    isPersonalFiltered: myAgendas.length > 0 || myPikets.length > 0 || myIzins.length > 0,
+    hadirMengajar: effectiveAgendas.length,
+    tugasPiket: effectivePikets.length,
+    izinTugas: totalIzin,
+    persentase,
+    agendas: effectiveAgendas,
+    pikets: effectivePikets,
+    izins: myIzins
+  };
+}
+
+function renderMyAttendance() {
+  const s = getState();
+  const summary = getMyAttendanceSummary(s);
+
+  const periodEl = document.getElementById('my-att-period');
+  const rateEl = document.getElementById('my-att-rate');
+  const titleEl = document.getElementById('my-att-title');
+  const descEl = document.getElementById('my-att-desc');
+  const statsEl = document.getElementById('my-att-stats');
+
+  const nowStr = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  if (periodEl) periodEl.textContent = `📅 ${nowStr}`;
+  if (rateEl) rateEl.textContent = `${summary.persentase}% Kehadiran`;
+  if (titleEl) titleEl.textContent = 'Rekap Catatan Kehadiran Saya';
+
+  if (descEl) {
+    descEl.textContent = summary.isPersonalFiltered
+      ? `Ringkasan aktivitas kehadiran pribadi untuk ${summary.accountName} berdasarkan jurnal mengajar, piket, dan izin tugas.`
+      : `Ringkasan catatan kehadiran untuk ${summary.accountName} (tersinkron dengan jurnal mengajar & piket sekolah).`;
+  }
+
+  if (statsEl) {
+    statsEl.innerHTML = `
+      <div class="att-stat-chip">
+        <span class="att-num">${summary.hadirMengajar}</span>
+        <small>Jurnal Mengajar</small>
+      </div>
+      <div class="att-stat-chip">
+        <span class="att-num">${summary.tugasPiket}</span>
+        <small>Kehadiran Piket</small>
+      </div>
+      <div class="att-stat-chip">
+        <span class="att-num">${summary.izinTugas}</span>
+        <small>Catatan Izin/Tugas</small>
+      </div>
+    `;
   }
 }
 
@@ -119,41 +196,12 @@ function renderAll() {
       .join('');
   }
 
-  renderCarousel();
+  renderMyAttendance();
   renderShortcuts();
 
   if (activeModuleId === 'data-pegawai') {
     const modContent = document.getElementById('module-content');
     if (modContent) DataPegawai.render(modContent);
-  }
-}
-
-function renderCarousel() {
-  const list = getState().announcements;
-  const item = list[slideIndex % list.length];
-  const tagEl = document.getElementById('slide-tag');
-  const dateEl = document.getElementById('slide-date');
-  const counterEl = document.getElementById('slide-counter');
-  const titleEl = document.getElementById('slide-title');
-  const descEl = document.getElementById('slide-desc');
-
-  if (tagEl) tagEl.textContent = item.tag;
-  if (dateEl) dateEl.textContent = `📅 ${item.date}`;
-  if (counterEl) counterEl.textContent = `${slideIndex + 1} / ${list.length}`;
-  if (titleEl) titleEl.textContent = item.title;
-  if (descEl) descEl.textContent = item.desc;
-
-  const dotsEl = document.getElementById('slide-dots');
-  if (dotsEl) {
-    dotsEl.innerHTML = list
-      .map((_, idx) => `<button class="slide-dot ${idx === slideIndex ? 'active' : ''}" data-dot="${idx}"></button>`)
-      .join('');
-    dotsEl.querySelectorAll('[data-dot]').forEach((b) => {
-      b.onclick = () => {
-        slideIndex = Number(b.dataset.dot);
-        renderCarousel();
-      };
-    });
   }
 }
 
@@ -383,24 +431,36 @@ function bindEvents() {
     };
   });
 
-  // Carousel Controls
-  on('btn-slide-prev', 'onclick', () => {
-    const len = getState().announcements.length;
-    slideIndex = (slideIndex - 1 + len) % len;
-    renderCarousel();
-  });
-  on('btn-slide-next', 'onclick', () => {
-    const len = getState().announcements.length;
-    slideIndex = (slideIndex + 1) % len;
-    renderCarousel();
-  });
-  on('btn-slide-play', 'onclick', (e) => {
-    slidePlaying = !slidePlaying;
-    e.target.textContent = slidePlaying ? '⏸' : '▶';
-  });
-  on('btn-slide-detail', 'onclick', () => {
-    const item = getState().announcements[slideIndex];
-    openModal(item.title, `<p class="text-muted">${item.date}</p><p class="mt-4">${item.desc}</p><div class="sub-card mt-4">${item.detail}</div>`);
+  // Rincian Rekap Catatan Kehadiran Saya
+  on('btn-my-att-detail', 'onclick', () => {
+    const summary = getMyAttendanceSummary(getState());
+    const agendaRows = summary.agendas.slice(0, 6).map((a) => `
+      <div class="notif-item">
+        <strong>${a.mapel || a.kegiatan || 'Agenda Mengajar'}</strong> (${a.kelas || '-'})
+        <div class="text-muted">${a.tanggal || 'Hari ini'} • ${a.materi || a.catatan || 'Hadir mengajar'}</div>
+      </div>`).join('') || '<p class="text-muted" style="font-size:0.82rem;">Belum ada catatan jurnal mengajar.</p>';
+
+    const izinRows = summary.izins.slice(0, 5).map((i) => `
+      <div class="notif-item">
+        <strong>${i.jenis || i.keterangan || 'Izin / Tugas Luar'}</strong>
+        <div class="text-muted">${i.tanggal || '-'} • Status: ${i.status || 'Tercatat'}</div>
+      </div>`).join('') || '<p class="text-muted" style="font-size:0.82rem;">Tidak ada catatan izin / ketidakhadiran.</p>';
+
+    openModal(`📋 Rekap Kehadiran — ${summary.accountName}`, `
+      <div class="my-att-stats" style="margin-bottom:14px;">
+        <div class="att-stat-chip"><span class="att-num">${summary.hadirMengajar}</span><small>Jurnal Mengajar</small></div>
+        <div class="att-stat-chip"><span class="att-num">${summary.tugasPiket}</span><small>Tugas Piket</small></div>
+        <div class="att-stat-chip"><span class="att-num">${summary.izinTugas}</span><small>Izin / Tugas</small></div>
+      </div>
+      <div class="sub-card" style="margin-bottom:12px;">
+        <strong style="display:block;margin-bottom:8px;color:var(--accent-primary);">📝 Riwayat Kehadiran Mengajar</strong>
+        ${agendaRows}
+      </div>
+      <div class="sub-card">
+        <strong style="display:block;margin-bottom:8px;color:var(--accent-secondary);">📄 Riwayat Izin / Tugas Dinas</strong>
+        ${izinRows}
+      </div>
+    `);
   });
 
   // Filter Kategori Shortcut
@@ -501,19 +561,12 @@ function bindEvents() {
   });
 }
 
-// Jam Real-Time & Auto-Slide
+// Jam Real-Time
 setInterval(() => {
   const now = new Date();
   const clockEl = document.getElementById('live-clock');
   if (clockEl) clockEl.textContent = now.toTimeString().slice(0, 8);
 }, 1000);
-
-setInterval(() => {
-  if (slidePlaying && !activeModuleId && getState().currentUser) {
-    slideIndex = (slideIndex + 1) % getState().announcements.length;
-    renderCarousel();
-  }
-}, 7000);
 
 mountLogos();
 bindEvents();
