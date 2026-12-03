@@ -45,6 +45,21 @@ let activeJadwalTab = 'hari-ini';
 let selectedKelasFilter = 'X OTO';
 let selectedHariFilter = getNamaHariSekarang();
 
+function formatRoleLabel(account) {
+  if (!account) return 'Guru / Staf';
+  const r = String(account.role || 'guru').toLowerCase();
+  if (r === 'admin') return '🛡️ ADMINISTRATOR';
+  if (r === 'wakasek') return `📋 WAKASEK • ${account.jabatan || ''}`;
+  return account.jabatan || account.role || 'Guru / Staf';
+}
+
+function formatRoleSystemText(role) {
+  const r = String(role || 'guru').toLowerCase();
+  if (r === 'admin') return 'Administrator (Akses Penuh)';
+  if (r === 'wakasek') return 'Wakasek (Wakil Kepala Sekolah)';
+  return 'Guru / Staf';
+}
+
 // Sinkronkan seluruh 33 data guru resmi ke state.dataPegawai jika belum lengkap
 function ensureAllTeachersSeeded() {
   const s = getState();
@@ -54,6 +69,7 @@ function ensureAllTeachersSeeded() {
 
   updateState((st) => {
     missing.forEach((g) => {
+      const isWakasek = String(g.jabatan || '').toLowerCase().includes('wakasek');
       st.dataPegawai.push({
         id: `guru-${g.no}`,
         nama: g.nama,
@@ -61,7 +77,7 @@ function ensureAllTeachersSeeded() {
         status: 'Aktif',
         username: g.username,
         password: g.password || 'annuur2026',
-        role: 'guru'
+        role: isWakasek ? 'wakasek' : 'guru'
       });
     });
   });
@@ -188,6 +204,7 @@ function renderJadwalSayaView() {
   const activeAccount = s.currentUser || s.user;
   const guruObj = findGuruByAccount(activeAccount);
   const hariIni = getNamaHariSekarang();
+  const canViewAll = isAdmin() || String(activeAccount.role || '').toLowerCase() === 'wakasek';
 
   if (headingEl) {
     headingEl.textContent = guruObj
@@ -197,7 +214,7 @@ function renderJadwalSayaView() {
   if (subEl) {
     subEl.textContent = guruObj
       ? `${guruObj.jabatan} • Kode Mapel: ${guruObj.kodeList.join(', ')} • Hari Ini: ${hariIni}`
-      : `Mode Administrator • Menampilkan seluruh jadwal 33 Guru & 20 Kelas TP 2026/2027`;
+      : `Mode ${formatRoleSystemText(activeAccount.role)} • Jadwal 33 Guru & 20 Kelas TP 2026/2027`;
   }
 
   if (activeJadwalTab === 'hari-ini') {
@@ -245,7 +262,6 @@ function renderJadwalSayaView() {
         </div>
       `;
     } else {
-      // Tampilan untuk akun Admin: ringkasan seluruh guru yang mengajar hari ini
       const semuaHariIni = MASTER_GURU.map((g) => ({
         guru: g,
         jadwal: getJadwalGuruHariIni(g, hariIni)
@@ -306,7 +322,7 @@ function renderJadwalSayaView() {
     }).join('');
 
     container.innerHTML = `
-      ${!guruObj ? `
+      ${(canViewAll || !guruObj) ? `
         <div class="form-group" style="max-width:360px;margin-bottom:14px;">
           <label>Pilih Guru untuk Melihat Jadwal Mingguan</label>
           <select id="admin-pick-guru">
@@ -462,7 +478,7 @@ function renderAll() {
     }
   }
 
-  // Profil User aktif di Header / Sidebar
+  // Profil User aktif di Header / Sidebar (Mendukung Admin, Wakasek, dan Guru)
   const activeAccount = s.currentUser || s.user;
   const initials = activeAccount.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase();
   const avatarEl = document.getElementById('header-avatar');
@@ -471,9 +487,7 @@ function renderAll() {
   if (avatarEl) avatarEl.textContent = initials || 'U';
   if (nameEl) nameEl.textContent = activeAccount.name;
   if (roleEl) {
-    roleEl.textContent = activeAccount.role === 'admin'
-      ? '🛡️ ADMINISTRATOR'
-      : (activeAccount.jabatan || activeAccount.role);
+    roleEl.textContent = formatRoleLabel(activeAccount);
   }
 
   // Tombol Dock Khusus Admin
@@ -505,9 +519,14 @@ function renderAll() {
   renderShortcuts();
   renderJadwalSayaView();
 
+  // Jangan menimpa DOM modul data-pegawai saat modal edit/hapus sedang terbuka
   if (activeModuleId === 'data-pegawai') {
-    const modContent = document.getElementById('module-content');
-    if (modContent) DataPegawai.render(modContent);
+    const pegawaiModal = document.getElementById('pegawai-action-modal');
+    const isModalOpen = pegawaiModal && !pegawaiModal.classList.contains('hidden');
+    if (!isModalOpen) {
+      const modContent = document.getElementById('module-content');
+      if (modContent) DataPegawai.render(modContent);
+    }
   }
 }
 
@@ -597,14 +616,14 @@ function openProfilView() {
   const activeAccount = s.currentUser || s.user;
   switchView('view-module');
   document.getElementById('module-title').textContent = '👤 Profil Saya';
-  document.getElementById('module-subtitle').textContent = `Akun aktif: ${activeAccount.username || '-'} (${isAdmin() ? 'Administrator' : 'Guru / Staf'})`;
+  document.getElementById('module-subtitle').textContent = `Akun aktif: ${activeAccount.username || '-'} (${formatRoleSystemText(activeAccount.role)})`;
   const body = document.getElementById('module-content');
   body.innerHTML = `
     <form id="form-profil" class="sub-card" style="max-width:520px">
-      <div class="form-group"><label>Nama Lengkap & Gelar</label><input type="text" name="name" value="${activeAccount.name}" required /></div>
+      <div class="form-group"><label>Nama Lengkap &amp; Gelar</label><input type="text" name="name" value="${activeAccount.name}" required /></div>
       <div class="form-group"><label>Jabatan / Divisi</label><input type="text" name="role" value="${activeAccount.jabatan || activeAccount.role}" required /></div>
       <div class="form-group"><label>Username Login</label><input type="text" value="${activeAccount.username || '-'}" disabled /></div>
-      <div class="form-group"><label>Role Sistem</label><input type="text" value="${isAdmin() ? 'Administrator (Akses Penuh)' : 'Guru / Staf'}" disabled /></div>
+      <div class="form-group"><label>Role Sistem</label><input type="text" value="${formatRoleSystemText(activeAccount.role)}" disabled /></div>
       <button type="submit" class="btn btn-primary w-full">Simpan Perubahan Profil</button>
     </form>`;
   body.querySelector('#form-profil').onsubmit = (e) => {
@@ -618,7 +637,7 @@ function openProfilView() {
       if (st.currentUser) {
         st.currentUser.name = newName;
         st.currentUser.jabatan = newJabatan;
-        const peg = st.dataPegawai.find((p) => p.id === st.currentUser.id);
+        const peg = st.dataPegawai.find((p) => String(p.id) === String(st.currentUser.id));
         if (peg) {
           peg.nama = newName;
           peg.jabatan = newJabatan;
@@ -703,7 +722,7 @@ function bindEvents() {
     });
   }
 
-  // Login Multi-Role (Mendukung username, nama depan, maupun kode mapel seperti f1, c, d1, l)
+  // Login Multi-Role (Mendukung Admin, Wakasek, Guru, dan Kode Mapel)
   on('form-login', 'onsubmit', (e) => {
     e.preventDefault();
     if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
@@ -723,11 +742,12 @@ function bindEvents() {
         (g) => g.username === uname || g.kodeList.some((k) => k.toLowerCase() === uname)
       );
       if (matchedMaster) {
+        const isWakasek = String(matchedMaster.jabatan || '').toLowerCase().includes('wakasek');
         found = {
           id: `guru-${matchedMaster.no}`,
           nama: matchedMaster.nama,
           jabatan: matchedMaster.jabatan,
-          role: 'guru',
+          role: isWakasek ? 'wakasek' : 'guru',
           username: matchedMaster.username
         };
       }
@@ -884,6 +904,7 @@ function bindEvents() {
   on('btn-focus-mode', 'onclick', () => {
     document.querySelectorAll('.popover').forEach((p) => p.classList.add('hidden'));
     closeModal();
+    document.getElementById('pegawai-action-modal')?.classList.add('hidden');
     showDashboard();
   });
 
