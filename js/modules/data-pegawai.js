@@ -11,8 +11,17 @@ export const meta = {
 function getRoleBadge(role) {
   const r = String(role || 'guru').toLowerCase();
   if (r === 'admin') return '<span class="tag-amber">ADMIN</span>';
+  if (r === 'kepsek') return '<span class="badge-pill" style="background:rgba(192,132,252,0.22);color:#e9d5ff;border-color:rgba(192,132,252,0.45);">KEPALA SEKOLAH</span>';
   if (r === 'wakasek') return '<span class="badge-pill" style="background:rgba(56,189,248,0.22);color:#7dd3fc;border-color:rgba(56,189,248,0.45);">WAKASEK</span>';
   return '<span class="tag-emerald">GURU</span>';
+}
+
+function normalizeEmailUsername(raw) {
+  const clean = String(raw || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!clean) return '';
+  if (clean === 'admin') return 'admin';
+  if (clean.includes('@')) return clean;
+  return `${clean}@smkannuur.sch.id`;
 }
 
 function showPegawaiModal(htmlContent) {
@@ -45,28 +54,29 @@ export function render(container) {
       ${adminMode ? `
       <form id="form-pegawai" class="sub-card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
-          <h3 style="font-size:1rem;">Tambah Akun &amp; Data Guru</h3>
+          <h3 style="font-size:1rem;">Tambah Akun &amp; Data PTK</h3>
           <span class="tag-amber">Khusus Administrator</span>
         </div>
         <div class="form-group">
           <label>Nama Lengkap &amp; Gelar</label>
-          <input type="text" name="nama" placeholder="Contoh: Drs. H. Mahmudin" required />
+          <input type="text" name="nama" placeholder="Contoh: Hj. Siti Muzdalifah, S.Pd.I" required />
         </div>
         <div class="form-group">
           <label>Jabatan / Mapel</label>
-          <input type="text" name="jabatan" placeholder="Contoh: Wakasek Kurikulum / Guru TKJ" required />
+          <input type="text" name="jabatan" placeholder="Contoh: Kepala Sekolah / Wakasek / Guru" required />
         </div>
         <div class="form-group">
           <label>Role Akses</label>
           <select name="role">
             <option value="guru">Guru / Staf</option>
             <option value="wakasek">Wakasek (Wakil Kepala Sekolah)</option>
+            <option value="kepsek">Kepala Sekolah</option>
             <option value="admin">Administrator</option>
           </select>
         </div>
         <div class="form-group">
-          <label>Username Login</label>
-          <input type="text" name="username" placeholder="Tanpa spasi, misal: mahmudin" required />
+          <label>Username Login (Otomatis @smkannuur.sch.id)</label>
+          <input type="text" name="username" placeholder="Contoh: rahman atau rahman@smkannuur.sch.id" required />
         </div>
         <div class="form-group">
           <label>Password Login</label>
@@ -77,7 +87,7 @@ export function render(container) {
 
       <div class="sub-card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <h3 style="font-size:1rem;">Direktori PTK &amp; Akun Login Guru (${s.dataPegawai.length})</h3>
+          <h3 style="font-size:1rem;">Direktori PTK &amp; Akun Login (${s.dataPegawai.length})</h3>
           ${!adminMode ? '<span class="badge-pill">Mode Lihat Saja</span>' : ''}
         </div>
         <table class="data-table">
@@ -105,9 +115,9 @@ export function render(container) {
                 <td><span class="tag-emerald">${p.status || 'Aktif'}</span></td>
                 ${adminMode ? `
                   <td style="white-space:nowrap;">
-                    <button type="button" class="btn btn-outline" data-action="edit" data-index="${idx}" data-username="${p.username || ''}">🔑 Ubah Sandi &amp; Role</button>
+                    <button type="button" class="btn btn-outline" data-action="edit" data-index="${idx}">🔑 Ubah Sandi &amp; Role</button>
                     ${String(p.username).toLowerCase() !== 'admin'
-                      ? `<button type="button" class="btn btn-danger" data-action="delete" data-index="${idx}" data-username="${p.username || ''}">🗑️ Hapus</button>`
+                      ? `<button type="button" class="btn btn-danger" data-action="delete" data-index="${idx}">🗑️ Hapus</button>`
                       : ''}
                   </td>
                 ` : ''}
@@ -127,7 +137,7 @@ export function render(container) {
     form.onsubmit = (e) => {
       e.preventDefault();
       const fd = new FormData(e.target);
-      const username = String(fd.get('username') || '').trim().toLowerCase().replace(/\s+/g, '');
+      const username = normalizeEmailUsername(fd.get('username'));
       const password = String(fd.get('password') || '').trim();
 
       const exists = getState().dataPegawai.some((p) => String(p.username || '').toLowerCase() === username);
@@ -153,7 +163,7 @@ export function render(container) {
     };
   }
 
-  // Event Delegation untuk Tombol Ubah Sandi & Hapus agar selalu aktif
+  // Event Delegation untuk Tombol Ubah Sandi & Hapus
   const tableEl = container.querySelector('table');
   if (tableEl) {
     tableEl.onclick = (e) => {
@@ -171,13 +181,17 @@ export function render(container) {
         const isMainAdmin = String(user.username).toLowerCase() === 'admin';
         const modal = showPegawaiModal(`
           <div class="modal-header">
-            <h3>🔑 Ubah Sandi &amp; Role Akun</h3>
+            <h3>🔑 Ubah Sandi, Username &amp; Role</h3>
             <button type="button" class="mini-btn" data-close-pegawai-modal>✕</button>
           </div>
           <form id="form-modal-edit-pegawai">
             <div class="sub-card" style="margin-bottom:12px;padding:12px;">
               <strong>${user.nama}</strong>
-              <div class="text-muted" style="font-size:0.78rem;margin-top:2px;">Username: <code style="color:var(--accent-secondary);">${user.username}</code></div>
+              <div class="text-muted" style="font-size:0.78rem;margin-top:2px;">ID: ${user.id}</div>
+            </div>
+            <div class="form-group">
+              <label>Username Login</label>
+              <input type="text" name="username" value="${user.username || ''}" ${isMainAdmin ? 'readonly' : 'required'} />
             </div>
             <div class="form-group">
               <label>Jabatan / Tugas</label>
@@ -188,6 +202,7 @@ export function render(container) {
               <select name="role" ${isMainAdmin ? 'disabled' : ''}>
                 <option value="guru" ${user.role === 'guru' ? 'selected' : ''}>Guru / Staf</option>
                 <option value="wakasek" ${user.role === 'wakasek' ? 'selected' : ''}>Wakasek (Wakil Kepala Sekolah)</option>
+                <option value="kepsek" ${user.role === 'kepsek' ? 'selected' : ''}>Kepala Sekolah</option>
                 <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Administrator</option>
               </select>
             </div>
@@ -206,21 +221,24 @@ export function render(container) {
         editForm.onsubmit = (ev) => {
           ev.preventDefault();
           const fd = new FormData(editForm);
+          const newUsername = isMainAdmin ? 'admin' : normalizeEmailUsername(fd.get('username'));
           const newPass = String(fd.get('password') || '').trim();
           const newJabatan = String(fd.get('jabatan') || user.jabatan).trim();
           const newRole = isMainAdmin ? 'admin' : String(fd.get('role') || user.role);
 
           updateState((st) => {
             if (st.dataPegawai[idx]) {
+              st.dataPegawai[idx].username = newUsername;
               st.dataPegawai[idx].password = newPass;
               st.dataPegawai[idx].jabatan = newJabatan;
               st.dataPegawai[idx].role = newRole;
             }
-            if (st.currentUser && String(st.currentUser.username).toLowerCase() === String(user.username).toLowerCase()) {
+            if (st.currentUser && String(st.currentUser.id) === String(user.id)) {
+              st.currentUser.username = newUsername;
               st.currentUser.role = newRole;
               st.currentUser.jabatan = newJabatan;
             }
-          }, `Sandi & role "${user.username}" berhasil diubah`);
+          }, `Akun "${newUsername}" berhasil diperbarui`);
 
           modal.classList.add('hidden');
           render(container);
@@ -230,7 +248,7 @@ export function render(container) {
       if (action === 'delete') {
         const modal = showPegawaiModal(`
           <div class="modal-header">
-            <h3 style="color:var(--accent-coral);">🗑️ Hapus Akun Guru</h3>
+            <h3 style="color:var(--accent-coral);">🗑️ Hapus Akun PTK</h3>
             <button type="button" class="mini-btn" data-close-pegawai-modal>✕</button>
           </div>
           <div class="sub-card" style="margin-bottom:14px;border-color:rgba(251,113,133,0.45);">

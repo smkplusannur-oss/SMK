@@ -1,4 +1,4 @@
-import { SCHOOL_LOGO_SVG, getState, updateState, subscribe, playClickSound, pullFromGoogleSheets, isAdmin } from './store.js';
+import { SCHOOL_LOGO_SVG, getState, updateState, subscribe, playClickSound, pullFromGoogleSheets, isAdmin } from './store.js?v=15';
 import {
   MASTER_GURU,
   DAFTAR_KELAS,
@@ -10,19 +10,21 @@ import {
   resolveKodeInfo,
   findGuruByAccount,
   getJadwalGuruHariIni
-} from './jadwal-data.js';
-import * as Kalender from './modules/kalender.js';
-import * as AgendaGuru from './modules/agenda-guru.js';
-import * as IzinTugas from './modules/izin-tugas.js';
-import * as PresensiSiswa from './modules/presensi-siswa.js';
-import * as Penyambutan from './modules/penyambutan.js';
-import * as Piket from './modules/piket.js';
-import * as TodoDivisi from './modules/todo-divisi.js';
-import * as Disposisi from './modules/disposisi.js';
-import * as Saran from './modules/saran.js';
-import * as DataPegawai from './modules/data-pegawai.js?v=14';
-import * as Rapat from './modules/rapat.js';
-import * as BukuTamu from './modules/buku-tamu.js';
+} from './jadwal-data.js?v=15';
+import * as Kalender from './modules/kalender.js?v=15';
+import * as AgendaGuru from './modules/agenda-guru.js?v=15';
+import * as IzinTugas from './modules/izin-tugas.js?v=15';
+import * as PresensiSiswa from './modules/presensi-siswa.js?v=15';
+import * as Penyambutan from './modules/penyambutan.js?v=15';
+import * as Piket from './modules/piket.js?v=15';
+import * as TodoDivisi from './modules/todo-divisi.js?v=15';
+import * as Disposisi from './modules/disposisi.js?v=15';
+import * as Saran from './modules/saran.js?v=15';
+import * as DataPegawai from './modules/data-pegawai.js?v=15';
+import * as Rapat from './modules/rapat.js?v=15';
+import * as BukuTamu from './modules/buku-tamu.js?v=15';
+
+const DOMAIN_SEKOLAH = 'smkannuur.sch.id';
 
 const MODULES = {
   'kalender': Kalender,
@@ -45,10 +47,25 @@ let activeJadwalTab = 'hari-ini';
 let selectedKelasFilter = 'X OTO';
 let selectedHariFilter = getNamaHariSekarang();
 
+function toSchoolEmail(rawUsername) {
+  const u = String(rawUsername || '').trim().toLowerCase().replace(/\s+/g, '');
+  if (!u || u === 'admin') return u || 'admin';
+  if (u.includes('@')) return u;
+  return `${u}@${DOMAIN_SEKOLAH}`;
+}
+
+function detectRoleFromJabatan(jabatan, fallbackRole = 'guru') {
+  const jab = String(jabatan || '').toLowerCase();
+  if (jab.includes('kepala sekolah') && !jab.includes('wakil')) return 'kepsek';
+  if (jab.includes('wakasek') || jab.includes('wakil kepala')) return 'wakasek';
+  return fallbackRole;
+}
+
 function formatRoleLabel(account) {
   if (!account) return 'Guru / Staf';
   const r = String(account.role || 'guru').toLowerCase();
   if (r === 'admin') return '🛡️ ADMINISTRATOR';
+  if (r === 'kepsek') return '👑 KEPALA SEKOLAH';
   if (r === 'wakasek') return `📋 WAKASEK • ${account.jabatan || ''}`;
   return account.jabatan || account.role || 'Guru / Staf';
 }
@@ -56,28 +73,62 @@ function formatRoleLabel(account) {
 function formatRoleSystemText(role) {
   const r = String(role || 'guru').toLowerCase();
   if (r === 'admin') return 'Administrator (Akses Penuh)';
+  if (r === 'kepsek') return 'Kepala Sekolah';
   if (r === 'wakasek') return 'Wakasek (Wakil Kepala Sekolah)';
   return 'Guru / Staf';
 }
 
-// Sinkronkan seluruh 33 data guru resmi ke state.dataPegawai jika belum lengkap
+// Sinkronkan 33 data guru resmi & migrasi seluruh username ke format nama@smkannuur.sch.id
 function ensureAllTeachersSeeded() {
   const s = getState();
-  const existingUsernames = new Set((s.dataPegawai || []).map((p) => String(p.username || '').toLowerCase()));
-  const missing = MASTER_GURU.filter((g) => !existingUsernames.has(g.username.toLowerCase()));
-  if (missing.length === 0) return;
+  const list = Array.isArray(s.dataPegawai) ? s.dataPegawai : [];
+
+  let needsUpdate = false;
+  list.forEach((p) => {
+    const uname = String(p.username || '').trim().toLowerCase();
+    if (uname && uname !== 'admin' && !uname.includes('@')) {
+      needsUpdate = true;
+    }
+    const autoRole = detectRoleFromJabatan(p.jabatan, p.role || 'guru');
+    if (p.role !== 'admin' && p.role !== autoRole && (autoRole === 'kepsek' || autoRole === 'wakasek')) {
+      needsUpdate = true;
+    }
+  });
+
+  const existingBaseNames = new Set(
+    list.map((p) => String(p.username || '').toLowerCase().split('@')[0])
+  );
+  const missing = MASTER_GURU.filter((g) => !existingBaseNames.has(g.username.toLowerCase()));
+  if (missing.length > 0) needsUpdate = true;
+
+  if (!needsUpdate) return;
 
   updateState((st) => {
+    // 1. Update format email & role pada akun yang sudah ada
+    st.dataPegawai.forEach((p) => {
+      const uname = String(p.username || '').trim().toLowerCase();
+      if (uname && uname !== 'admin' && !uname.includes('@')) {
+        p.username = toSchoolEmail(uname);
+      }
+      if (p.role !== 'admin') {
+        const detected = detectRoleFromJabatan(p.jabatan, p.role || 'guru');
+        if (detected === 'kepsek' || detected === 'wakasek') {
+          p.role = detected;
+        }
+      }
+    });
+
+    // 2. Tambahkan akun guru dari MASTER_GURU yang belum ada
     missing.forEach((g) => {
-      const isWakasek = String(g.jabatan || '').toLowerCase().includes('wakasek');
+      const role = detectRoleFromJabatan(g.jabatan, 'guru');
       st.dataPegawai.push({
         id: `guru-${g.no}`,
         nama: g.nama,
         jabatan: `${g.jabatan} (${g.kodeList.join(', ')})`,
         status: 'Aktif',
-        username: g.username,
+        username: toSchoolEmail(g.username),
         password: g.password || 'annuur2026',
-        role: isWakasek ? 'wakasek' : 'guru'
+        role
       });
     });
   });
@@ -151,7 +202,11 @@ function renderMyAttendance() {
   const s = getState();
   const summary = getMyAttendanceSummary(s);
   const activeAccount = s.currentUser || s.user;
-  const guruObj = findGuruByAccount(activeAccount);
+  const normalizedAcc = {
+    ...activeAccount,
+    username: String(activeAccount.username || '').split('@')[0]
+  };
+  const guruObj = findGuruByAccount(normalizedAcc);
   const hariIni = getNamaHariSekarang();
   const jadwalHariIni = guruObj ? getJadwalGuruHariIni(guruObj, hariIni) : [];
 
@@ -202,9 +257,14 @@ function renderJadwalSayaView() {
 
   const s = getState();
   const activeAccount = s.currentUser || s.user;
-  const guruObj = findGuruByAccount(activeAccount);
+  const normalizedAcc = {
+    ...activeAccount,
+    username: String(activeAccount.username || '').split('@')[0]
+  };
+  const guruObj = findGuruByAccount(normalizedAcc);
   const hariIni = getNamaHariSekarang();
-  const canViewAll = isAdmin() || String(activeAccount.role || '').toLowerCase() === 'wakasek';
+  const roleLower = String(activeAccount.role || '').toLowerCase();
+  const canViewAll = isAdmin() || roleLower === 'wakasek' || roleLower === 'kepsek';
 
   if (headingEl) {
     headingEl.textContent = guruObj
@@ -459,7 +519,6 @@ function renderAll() {
   const s = getState();
   document.documentElement.setAttribute('data-theme', s.theme);
 
-  // Watermark opacity
   const wmWrap = document.getElementById('watermark-wrap');
   const wmVal = document.getElementById('watermark-val');
   const wmSlider = document.getElementById('watermark-slider');
@@ -467,7 +526,6 @@ function renderAll() {
   if (wmVal) wmVal.textContent = `${s.watermarkOpacity}%`;
   if (wmSlider) wmSlider.value = s.watermarkOpacity;
 
-  // Tampilkan atau sembunyikan layar login sesuai status sesi
   const lockScreen = document.getElementById('lock-screen');
   if (lockScreen) {
     const isLoggedIn = Boolean(s.currentUser);
@@ -478,7 +536,6 @@ function renderAll() {
     }
   }
 
-  // Profil User aktif di Header / Sidebar (Mendukung Admin, Wakasek, dan Guru)
   const activeAccount = s.currentUser || s.user;
   const initials = activeAccount.name.split(' ').slice(0, 2).map((n) => n[0]).join('').toUpperCase();
   const avatarEl = document.getElementById('header-avatar');
@@ -486,17 +543,13 @@ function renderAll() {
   const roleEl = document.getElementById('header-user-role');
   if (avatarEl) avatarEl.textContent = initials || 'U';
   if (nameEl) nameEl.textContent = activeAccount.name;
-  if (roleEl) {
-    roleEl.textContent = formatRoleLabel(activeAccount);
-  }
+  if (roleEl) roleEl.textContent = formatRoleLabel(activeAccount);
 
-  // Tombol Dock Khusus Admin
   const adminDockBtn = document.getElementById('dock-admin-users');
   if (adminDockBtn) {
     adminDockBtn.classList.toggle('hidden', !isAdmin());
   }
 
-  // Widget Status Sinkron
   const pct = PresensiSiswa.calcPresensiPct(s);
   const openTodos = s.todoDivisi.filter((t) => !t.selesai).length;
   const presensiBadge = document.getElementById('widget-presensi-badge');
@@ -504,7 +557,6 @@ function renderAll() {
   if (presensiBadge) presensiBadge.textContent = `${pct}% Hadir`;
   if (agendaText) agendaText.textContent = `${openTodos} Todo Aktif • ${s.bukuTamu.length} Tamu`;
 
-  // Notifikasi
   const unread = s.notifications.filter((n) => !n.read).length;
   const notifBadge = document.getElementById('notif-badge');
   const notifList = document.getElementById('notif-list');
@@ -519,7 +571,6 @@ function renderAll() {
   renderShortcuts();
   renderJadwalSayaView();
 
-  // Jangan menimpa DOM modul data-pegawai saat modal edit/hapus sedang terbuka
   if (activeModuleId === 'data-pegawai') {
     const pegawaiModal = document.getElementById('pegawai-action-modal');
     const isModalOpen = pegawaiModal && !pegawaiModal.classList.contains('hidden');
@@ -675,7 +726,6 @@ function bindEvents() {
   on('btn-back-dashboard', 'onclick', showMenuUtama);
   on('user-profile-pill', 'onclick', openProfilView);
 
-  // Interaksi Tali Sakelar Lampu
   const lampScreen = document.getElementById('lock-screen');
   const lampArea = document.getElementById('lamp-toggle-area');
   const lampPullCord = document.getElementById('lamp-pull-cord');
@@ -722,7 +772,7 @@ function bindEvents() {
     });
   }
 
-  // Login Multi-Role (Mendukung Admin, Wakasek, Guru, dan Kode Mapel)
+  // Login Multi-Role (Mendukung format lengkap rahman@smkannuur.sch.id maupun singkat rahman)
   on('form-login', 'onsubmit', (e) => {
     e.preventDefault();
     if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
@@ -730,31 +780,34 @@ function bindEvents() {
       return;
     }
 
-    const uname = document.getElementById('login-username').value.trim().toLowerCase();
+    const rawInput = document.getElementById('login-username').value.trim().toLowerCase();
     const pass = document.getElementById('login-password').value;
+    const normalizedEmail = toSchoolEmail(rawInput);
 
-    let found = getState().dataPegawai.find(
-      (p) => String(p.username || '').toLowerCase() === uname && String(p.password || '') === pass
-    );
+    let found = getState().dataPegawai.find((p) => {
+      const dbUser = String(p.username || '').toLowerCase();
+      const matchUser = dbUser === rawInput || dbUser === normalizedEmail;
+      return matchUser && String(p.password || '') === pass;
+    });
 
     if (!found && pass === 'annuur2026') {
+      const baseInput = rawInput.split('@')[0];
       const matchedMaster = MASTER_GURU.find(
-        (g) => g.username === uname || g.kodeList.some((k) => k.toLowerCase() === uname)
+        (g) => g.username === baseInput || g.kodeList.some((k) => k.toLowerCase() === baseInput)
       );
       if (matchedMaster) {
-        const isWakasek = String(matchedMaster.jabatan || '').toLowerCase().includes('wakasek');
         found = {
           id: `guru-${matchedMaster.no}`,
           nama: matchedMaster.nama,
           jabatan: matchedMaster.jabatan,
-          role: isWakasek ? 'wakasek' : 'guru',
-          username: matchedMaster.username
+          role: detectRoleFromJabatan(matchedMaster.jabatan, 'guru'),
+          username: toSchoolEmail(matchedMaster.username)
         };
       }
     }
 
     if (!found) {
-      alert('Username / Kode Guru atau Password salah! Hubungi Administrator sekolah.');
+      alert('Username (contoh: rahman@smkannuur.sch.id) atau Password salah!');
       return;
     }
 
@@ -774,7 +827,6 @@ function bindEvents() {
     showDashboard();
   });
 
-  // Logout
   on('btn-logout', 'onclick', () => {
     playClickSound();
     toggleLampState(false);
@@ -783,7 +835,6 @@ function bindEvents() {
     }, 'Anda telah keluar dari sesi');
   });
 
-  // Navigasi Sidebar & Tombol
   document.querySelectorAll('[data-nav]').forEach((el) => {
     el.onclick = () => {
       playClickSound();
@@ -800,7 +851,6 @@ function bindEvents() {
     };
   });
 
-  // Tab di halaman Jadwal Saya
   document.querySelectorAll('#jadwal-view-tabs .tab-btn').forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll('#jadwal-view-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
@@ -810,7 +860,6 @@ function bindEvents() {
     };
   });
 
-  // Rincian Rekap Catatan Kehadiran Saya
   on('btn-my-att-detail', 'onclick', () => {
     const summary = getMyAttendanceSummary(getState());
     const agendaRows = summary.agendas.slice(0, 6).map((a) => `
@@ -842,7 +891,6 @@ function bindEvents() {
     `);
   });
 
-  // Filter Kategori Menu Utama
   document.querySelectorAll('#category-tabs .tab-btn').forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll('#category-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
@@ -852,7 +900,6 @@ function bindEvents() {
     };
   });
 
-  // Atur Visibilitas Modul di Menu Utama
   on('btn-customize-shortcut', 'onclick', () => {
     const s = getState();
     const html = s.shortcutOrder.map((id) => {
@@ -875,7 +922,6 @@ function bindEvents() {
     });
   });
 
-  // Watermark Slider, Tema, Notif, Sound, Fullscreen
   on('btn-watermark-toggle', 'onclick', () => {
     document.getElementById('watermark-popover')?.classList.toggle('hidden');
   });
@@ -900,7 +946,6 @@ function bindEvents() {
     else document.exitFullscreen().catch(() => {});
   });
 
-  // Tutup Semua
   on('btn-focus-mode', 'onclick', () => {
     document.querySelectorAll('.popover').forEach((p) => p.classList.add('hidden'));
     closeModal();
@@ -908,7 +953,6 @@ function bindEvents() {
     showDashboard();
   });
 
-  // Command Palette Ctrl+K
   const openSearch = () => {
     const items = Object.values(MODULES)
       .map((m) => `<button class="btn btn-outline w-full" style="text-align:left;margin-bottom:6px" data-jump="${m.meta.id}">${m.meta.icon} ${m.meta.title}</button>`)
@@ -941,7 +985,6 @@ function bindEvents() {
   });
 }
 
-// Jam Real-Time
 setInterval(() => {
   const now = new Date();
   const clockEl = document.getElementById('live-clock');
