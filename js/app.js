@@ -1,4 +1,16 @@
 import { SCHOOL_LOGO_SVG, getState, updateState, subscribe, playClickSound, pullFromGoogleSheets, isAdmin } from './store.js';
+import {
+  MASTER_GURU,
+  DAFTAR_KELAS,
+  HARI_LIST,
+  JAM_SLOT,
+  JADWAL_MATRIKS,
+  JADWAL_PIKET_HARIAN,
+  getNamaHariSekarang,
+  resolveKodeInfo,
+  findGuruByAccount,
+  getJadwalGuruHariIni
+} from './jadwal-data.js';
 import * as Kalender from './modules/kalender.js';
 import * as AgendaGuru from './modules/agenda-guru.js';
 import * as IzinTugas from './modules/izin-tugas.js';
@@ -29,6 +41,31 @@ const MODULES = {
 
 let activeCategory = 'all';
 let activeModuleId = null;
+let activeJadwalTab = 'hari-ini';
+let selectedKelasFilter = 'X OTO';
+let selectedHariFilter = getNamaHariSekarang();
+
+// Sinkronkan seluruh 33 data guru resmi ke state.dataPegawai jika belum lengkap
+function ensureAllTeachersSeeded() {
+  const s = getState();
+  const existingUsernames = new Set((s.dataPegawai || []).map((p) => String(p.username || '').toLowerCase()));
+  const missing = MASTER_GURU.filter((g) => !existingUsernames.has(g.username.toLowerCase()));
+  if (missing.length === 0) return;
+
+  updateState((st) => {
+    missing.forEach((g) => {
+      st.dataPegawai.push({
+        id: `guru-${g.no}`,
+        nama: g.nama,
+        jabatan: `${g.jabatan} (${g.kodeList.join(', ')})`,
+        status: 'Aktif',
+        username: g.username,
+        password: g.password || 'annuur2026',
+        role: 'guru'
+      });
+    });
+  });
+}
 
 function mountLogos() {
   ['header-logo', 'watermark-logo', 'lock-logo'].forEach((id) => {
@@ -57,7 +94,7 @@ function setLoginFieldsLocked(isLocked) {
 function getMyAttendanceSummary(s) {
   const activeAccount = s.currentUser || s.user || { name: 'Administrator' };
   const userNameLower = String(activeAccount.name || '').trim().toLowerCase();
-  const firstWord = userNameLower.split(/[\s,]+/)[0] || '';
+  const firstWord = userNameLower.split(/[\s,.]+/)[0] || '';
 
   const matchPerson = (text) => {
     if (!text) return false;
@@ -97,6 +134,10 @@ function getMyAttendanceSummary(s) {
 function renderMyAttendance() {
   const s = getState();
   const summary = getMyAttendanceSummary(s);
+  const activeAccount = s.currentUser || s.user;
+  const guruObj = findGuruByAccount(activeAccount);
+  const hariIni = getNamaHariSekarang();
+  const jadwalHariIni = guruObj ? getJadwalGuruHariIni(guruObj, hariIni) : [];
 
   const periodEl = document.getElementById('my-att-period');
   const rateEl = document.getElementById('my-att-rate');
@@ -104,22 +145,26 @@ function renderMyAttendance() {
   const descEl = document.getElementById('my-att-desc');
   const statsEl = document.getElementById('my-att-stats');
 
-  const nowStr = new Date().toLocaleDateString('id-ID', { month: 'long', year: 'numeric' });
+  const nowStr = new Date().toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   if (periodEl) periodEl.textContent = `📅 ${nowStr}`;
-  if (rateEl) rateEl.textContent = `${summary.persentase}% Kehadiran`;
+  if (rateEl) rateEl.textContent = guruObj ? `Kode: ${guruObj.kodeList.join(', ')}` : `${summary.persentase}% Kehadiran`;
   if (titleEl) titleEl.textContent = 'Rekap Catatan Kehadiran Saya';
 
   if (descEl) {
-    descEl.textContent = summary.isPersonalFiltered
-      ? `Ringkasan aktivitas kehadiran pribadi untuk ${summary.accountName} berdasarkan jurnal mengajar, piket, dan izin tugas.`
-      : `Ringkasan catatan kehadiran untuk ${summary.accountName} (tersinkron dengan jurnal mengajar & piket sekolah).`;
+    if (guruObj) {
+      descEl.textContent = jadwalHariIni.length > 0
+        ? `Hari ${hariIni}: Anda memiliki ${jadwalHariIni.length} jam mengajar (${[...new Set(jadwalHariIni.map((j) => j.kelas))].join(', ')}).`
+        : `Hari ${hariIni}: Tidak ada jam mengajar terjadwal untuk akun ${guruObj.nama}.`;
+    } else {
+      descEl.textContent = `Ringkasan catatan kehadiran untuk ${summary.accountName} (tersinkron dengan jurnal mengajar & piket sekolah).`;
+    }
   }
 
   if (statsEl) {
     statsEl.innerHTML = `
       <div class="att-stat-chip">
-        <span class="att-num">${summary.hadirMengajar}</span>
-        <small>Jurnal Mengajar</small>
+        <span class="att-num">${guruObj ? jadwalHariIni.length : summary.hadirMengajar}</span>
+        <small>${guruObj ? `Jam Mengajar (${hariIni})` : 'Jurnal Mengajar'}</small>
       </div>
       <div class="att-stat-chip">
         <span class="att-num">${summary.tugasPiket}</span>
@@ -128,6 +173,267 @@ function renderMyAttendance() {
       <div class="att-stat-chip">
         <span class="att-num">${summary.izinTugas}</span>
         <small>Catatan Izin/Tugas</small>
+      </div>
+    `;
+  }
+}
+
+function renderJadwalSayaView() {
+  const container = document.getElementById('jadwal-saya-content');
+  const headingEl = document.getElementById('jadwal-saya-heading');
+  const subEl = document.getElementById('jadwal-saya-sub');
+  if (!container) return;
+
+  const s = getState();
+  const activeAccount = s.currentUser || s.user;
+  const guruObj = findGuruByAccount(activeAccount);
+  const hariIni = getNamaHariSekarang();
+
+  if (headingEl) {
+    headingEl.textContent = guruObj
+      ? `🗓️ Jadwal Mengajar — ${guruObj.nama}`
+      : '🗓️ Jadwal Pelajaran & Jadwal Mengajar Guru';
+  }
+  if (subEl) {
+    subEl.textContent = guruObj
+      ? `${guruObj.jabatan} • Kode Mapel: ${guruObj.kodeList.join(', ')} • Hari Ini: ${hariIni}`
+      : `Mode Administrator • Menampilkan seluruh jadwal 33 Guru & 20 Kelas TP 2026/2027`;
+  }
+
+  if (activeJadwalTab === 'hari-ini') {
+    const daftarPiketHariIni = JADWAL_PIKET_HARIAN[hariIni] || [];
+    const isPiketHariIni = guruObj && daftarPiketHariIni.some((p) => p.toLowerCase().includes(guruObj.nama.split(',')[0].toLowerCase()));
+
+    if (guruObj) {
+      const rows = getJadwalGuruHariIni(guruObj, hariIni);
+      container.innerHTML = `
+        <div class="sub-card" style="margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <div>
+            <strong>Status Piket Hari ${hariIni}:</strong>
+            <span class="${isPiketHariIni ? 'tag-amber' : 'tag-emerald'}" style="margin-left:8px;">
+              ${isPiketHariIni ? '🛡️ ANDA BERTUGAS PIKET HARI INI' : 'Tidak Jadwal Piket'}
+            </span>
+          </div>
+          <small class="text-muted">Petugas Piket ${hariIni}: ${daftarPiketHariIni.join(' • ')}</small>
+        </div>
+        <div class="sub-card">
+          <h3 style="margin-bottom:10px;font-size:1rem;">📚 Jadwal Mengajar Anda Hari ${hariIni} (${rows.length} Jam Pelajaran)</h3>
+          ${rows.length === 0
+            ? `<p class="text-muted">Tidak ada jadwal mengajar pada hari ${hariIni}.</p>`
+            : `<table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Jam Ke-</th>
+                    <th>Waktu</th>
+                    <th>Kode</th>
+                    <th>Mata Pelajaran</th>
+                    <th>Kelas</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rows.map((r) => `
+                    <tr>
+                      <td><strong>Jam ${r.jam}</strong></td>
+                      <td>${r.waktu}</td>
+                      <td><span class="tag-amber">${r.kode}</span></td>
+                      <td><strong>${r.mapel}</strong></td>
+                      <td><span class="tag-emerald">${r.kelas}</span></td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>`
+          }
+        </div>
+      `;
+    } else {
+      // Tampilan untuk akun Admin: ringkasan seluruh guru yang mengajar hari ini
+      const semuaHariIni = MASTER_GURU.map((g) => ({
+        guru: g,
+        jadwal: getJadwalGuruHariIni(g, hariIni)
+      })).filter((x) => x.jadwal.length > 0);
+
+      container.innerHTML = `
+        <div class="sub-card" style="margin-bottom:14px;">
+          <strong>🛡️ Petugas Piket Hari ${hariIni}:</strong> ${daftarPiketHariIni.join(' • ')}
+        </div>
+        <div class="sub-card">
+          <h3 style="margin-bottom:10px;font-size:1rem;">📋 Rekap Guru Mengajar Hari ${hariIni} (${semuaHariIni.length} Guru Aktif)</h3>
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Kode</th>
+                <th>Nama Guru</th>
+                <th>Total Jam</th>
+                <th>Rincian Jam &amp; Kelas</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${semuaHariIni.map(({ guru, jadwal }) => `
+                <tr>
+                  <td><span class="tag-amber">${guru.kodeList.join(', ')}</span></td>
+                  <td><strong>${guru.nama}</strong><br/><small class="text-muted">${guru.jabatan}</small></td>
+                  <td><strong>${jadwal.length} Jam</strong></td>
+                  <td>${jadwal.map((j) => `<span class="badge-pill" style="margin:2px;display:inline-block;">Jam ${j.jam} (${j.kelas})</span>`).join('')}</td>
+                </tr>`).join('')}
+            </tbody>
+          </table>
+        </div>
+      `;
+    }
+    return;
+  }
+
+  if (activeJadwalTab === 'mingguan-saya') {
+    const targetGuru = guruObj || MASTER_GURU[0];
+    const perHariHtml = HARI_LIST.map((h) => {
+      const rows = getJadwalGuruHariIni(targetGuru, h);
+      return `
+        <div class="sub-card" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="color:var(--accent-secondary);">📅 HARI ${h}</strong>
+            <span class="tag-emerald">${rows.length} Jam</span>
+          </div>
+          ${rows.length === 0
+            ? `<small class="text-muted">Tidak ada jam mengajar.</small>`
+            : `<table class="data-table">
+                <thead><tr><th>Jam</th><th>Waktu</th><th>Kode</th><th>Mata Pelajaran</th><th>Kelas</th></tr></thead>
+                <tbody>
+                  ${rows.map((r) => `<tr><td>Jam ${r.jam}</td><td>${r.waktu}</td><td>${r.kode}</td><td>${r.mapel}</td><td><strong>${r.kelas}</strong></td></tr>`).join('')}
+                </tbody>
+              </table>`
+          }
+        </div>
+      `;
+    }).join('');
+
+    container.innerHTML = `
+      ${!guruObj ? `
+        <div class="form-group" style="max-width:360px;margin-bottom:14px;">
+          <label>Pilih Guru untuk Melihat Jadwal Mingguan</label>
+          <select id="admin-pick-guru">
+            ${MASTER_GURU.map((g) => `<option value="${g.no}" ${g.no === targetGuru.no ? 'selected' : ''}>[${g.kodeList.join(',')}] ${g.nama}</option>`).join('')}
+          </select>
+        </div>` : ''}
+      ${perHariHtml}
+    `;
+
+    const picker = document.getElementById('admin-pick-guru');
+    if (picker) {
+      picker.onchange = () => {
+        const chosen = MASTER_GURU.find((g) => g.no === Number(picker.value));
+        if (chosen) {
+          const perHariChosen = HARI_LIST.map((h) => {
+            const rows = getJadwalGuruHariIni(chosen, h);
+            return `
+              <div class="sub-card" style="margin-bottom:12px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+                  <strong style="color:var(--accent-secondary);">📅 HARI ${h} — ${chosen.nama}</strong>
+                  <span class="tag-emerald">${rows.length} Jam</span>
+                </div>
+                ${rows.length === 0
+                  ? `<small class="text-muted">Tidak ada jam mengajar.</small>`
+                  : `<table class="data-table">
+                      <thead><tr><th>Jam</th><th>Waktu</th><th>Kode</th><th>Mata Pelajaran</th><th>Kelas</th></tr></thead>
+                      <tbody>
+                        ${rows.map((r) => `<tr><td>Jam ${r.jam}</td><td>${r.waktu}</td><td>${r.kode}</td><td>${r.mapel}</td><td><strong>${r.kelas}</strong></td></tr>`).join('')}
+                      </tbody>
+                    </table>`
+                }
+              </div>`;
+          }).join('');
+          container.innerHTML = picker.parentElement.outerHTML + perHariChosen;
+          document.getElementById('admin-pick-guru').value = chosen.no;
+          document.getElementById('admin-pick-guru').onchange = picker.onchange;
+        }
+      };
+    }
+    return;
+  }
+
+  if (activeJadwalTab === 'semua-kelas') {
+    const colIdx = DAFTAR_KELAS.indexOf(selectedKelasFilter);
+    const slots = JAM_SLOT[selectedHariFilter] || [];
+    container.innerHTML = `
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:14px;">
+        <div class="form-group" style="min-width:180px;margin:0;">
+          <label>Pilih Hari</label>
+          <select id="filter-jadwal-hari">
+            ${HARI_LIST.map((h) => `<option value="${h}" ${h === selectedHariFilter ? 'selected' : ''}>${h}</option>`).join('')}
+          </select>
+        </div>
+        <div class="form-group" style="min-width:180px;margin:0;">
+          <label>Pilih Kelas</label>
+          <select id="filter-jadwal-kelas">
+            ${DAFTAR_KELAS.map((k) => `<option value="${k}" ${k === selectedKelasFilter ? 'selected' : ''}>${k}</option>`).join('')}
+          </select>
+        </div>
+      </div>
+      <div class="sub-card">
+        <h3 style="margin-bottom:10px;font-size:1rem;">🏫 Jadwal Pelajaran Kelas ${selectedKelasFilter} — Hari ${selectedHariFilter}</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Jam Ke-</th>
+              <th>Waktu</th>
+              <th>Kode</th>
+              <th>Mata Pelajaran / Kegiatan</th>
+              <th>Guru Pengampu</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${slots.map((slot) => {
+              if (slot.kegiatan) {
+                return `<tr>
+                  <td>Jam ${slot.jam}</td>
+                  <td>${slot.waktu}</td>
+                  <td><span class="tag-emerald">UMUM</span></td>
+                  <td colspan="2"><strong>${slot.kegiatan}</strong></td>
+                </tr>`;
+              }
+              const kode = (JADWAL_MATRIKS[selectedHariFilter]?.[slot.jam] || [])[colIdx] || '-';
+              const info = resolveKodeInfo(kode);
+              return `<tr>
+                <td>Jam ${slot.jam}</td>
+                <td>${slot.waktu}</td>
+                <td><span class="tag-amber">${info.kode}</span></td>
+                <td><strong>${info.mapel}</strong></td>
+                <td>${info.guru}</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+
+    document.getElementById('filter-jadwal-hari').onchange = (e) => {
+      selectedHariFilter = e.target.value;
+      renderJadwalSayaView();
+    };
+    document.getElementById('filter-jadwal-kelas').onchange = (e) => {
+      selectedKelasFilter = e.target.value;
+      renderJadwalSayaView();
+    };
+    return;
+  }
+
+  if (activeJadwalTab === 'piket-guru') {
+    container.innerHTML = `
+      <div class="sub-card">
+        <h3 style="margin-bottom:12px;font-size:1rem;">🛡️ Jadwal Piket Harian Guru TP 2026/2027</h3>
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Hari</th>
+              <th>Daftar Guru Petugas Piket</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${HARI_LIST.map((h) => `
+              <tr>
+                <td><strong style="color:var(--accent-secondary);">${h}</strong></td>
+                <td>${(JADWAL_PIKET_HARIAN[h] || []).map((nama) => `<span class="badge-pill" style="margin:2px 4px 2px 0;display:inline-block;">${nama}</span>`).join('')}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>
       </div>
     `;
   }
@@ -197,6 +503,7 @@ function renderAll() {
 
   renderMyAttendance();
   renderShortcuts();
+  renderJadwalSayaView();
 
   if (activeModuleId === 'data-pegawai') {
     const modContent = document.getElementById('module-content');
@@ -240,7 +547,7 @@ function renderShortcuts() {
 }
 
 function switchView(viewId) {
-  ['view-dashboard', 'view-menu-utama', 'view-module'].forEach((id) => {
+  ['view-dashboard', 'view-menu-utama', 'view-jadwal-saya', 'view-module'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     if (id === viewId) {
@@ -264,6 +571,13 @@ function showMenuUtama() {
   renderShortcuts();
   switchView('view-menu-utama');
   updateDockState('menu-utama');
+}
+
+function showJadwalSaya() {
+  activeModuleId = null;
+  renderJadwalSayaView();
+  switchView('view-jadwal-saya');
+  updateDockState('jadwal-saya');
 }
 
 function openModule(id) {
@@ -389,7 +703,7 @@ function bindEvents() {
     });
   }
 
-  // Login Multi-Role
+  // Login Multi-Role (Mendukung username, nama depan, maupun kode mapel seperti f1, c, d1, l)
   on('form-login', 'onsubmit', (e) => {
     e.preventDefault();
     if (lampScreen && !lampScreen.classList.contains('lamp-on')) {
@@ -399,12 +713,28 @@ function bindEvents() {
 
     const uname = document.getElementById('login-username').value.trim().toLowerCase();
     const pass = document.getElementById('login-password').value;
-    const found = getState().dataPegawai.find(
+
+    let found = getState().dataPegawai.find(
       (p) => String(p.username || '').toLowerCase() === uname && String(p.password || '') === pass
     );
 
+    if (!found && pass === 'annuur2026') {
+      const matchedMaster = MASTER_GURU.find(
+        (g) => g.username === uname || g.kodeList.some((k) => k.toLowerCase() === uname)
+      );
+      if (matchedMaster) {
+        found = {
+          id: `guru-${matchedMaster.no}`,
+          nama: matchedMaster.nama,
+          jabatan: matchedMaster.jabatan,
+          role: 'guru',
+          username: matchedMaster.username
+        };
+      }
+    }
+
     if (!found) {
-      alert('Username atau Password salah! Hubungi Administrator sekolah.');
+      alert('Username / Kode Guru atau Password salah! Hubungi Administrator sekolah.');
       return;
     }
 
@@ -439,6 +769,7 @@ function bindEvents() {
       playClickSound();
       if (el.dataset.nav === 'dashboard') showDashboard();
       if (el.dataset.nav === 'menu-utama') showMenuUtama();
+      if (el.dataset.nav === 'jadwal-saya') showJadwalSaya();
       if (el.dataset.nav === 'profil') openProfilView();
     };
   });
@@ -446,6 +777,16 @@ function bindEvents() {
     el.onclick = () => {
       playClickSound();
       openModule(el.dataset.module);
+    };
+  });
+
+  // Tab di halaman Jadwal Saya
+  document.querySelectorAll('#jadwal-view-tabs .tab-btn').forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll('#jadwal-view-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeJadwalTab = btn.dataset.jtab;
+      renderJadwalSayaView();
     };
   });
 
@@ -586,6 +927,7 @@ setInterval(() => {
   if (clockEl) clockEl.textContent = now.toTimeString().slice(0, 8);
 }, 1000);
 
+ensureAllTeachersSeeded();
 mountLogos();
 bindEvents();
 subscribe(renderAll);

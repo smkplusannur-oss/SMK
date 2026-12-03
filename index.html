@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=12" />
+  <link rel="stylesheet" href="css/style.css?v=13" />
 </head>
 <body>
   <!-- Ambient Background & Watermark Logo Transparan -->
@@ -74,12 +74,12 @@
       <div class="lamp-login-card" id="lamp-login-card">
         <div class="lamp-card-tag">PORTAL TERPADU • AKSES GURU &amp; ADMIN</div>
         <h2>Selamat Datang</h2>
-        <p class="text-muted" style="font-size:0.84rem;margin-bottom:16px;">Masuk menggunakan akun guru atau administrator sekolah.</p>
+        <p class="text-muted" style="font-size:0.84rem;margin-bottom:16px;">Masuk menggunakan akun guru (Kode Guru / Username) atau Administrator.</p>
 
         <form id="form-login">
           <div class="form-group">
-            <label for="login-username">Username / Email Belajar.id</label>
-            <input type="text" id="login-username" placeholder="Contoh: admin atau nama@guru.smk.belajar.id" required autocomplete="username" />
+            <label for="login-username">Username / Kode Guru</label>
+            <input type="text" id="login-username" placeholder="Contoh: admin, f1, c, d1, atau l" required autocomplete="username" />
           </div>
           <div class="form-group">
             <label for="login-password">Kata Sandi</label>
@@ -98,7 +98,7 @@
         </form>
 
         <div class="lamp-footer-note">
-          Default Admin: <strong>admin</strong> / <strong>annuur2026</strong>
+          Admin: <strong>admin</strong> / <strong>annuur2026</strong> • Guru: <strong>[kode guru]</strong> / <strong>annuur2026</strong>
         </div>
       </div>
     </div>
@@ -118,7 +118,7 @@
         </div>
       </div>
 
-      <!-- Dashboard & Menu Utama (12 Modul) tepat di bawah Dashboard -->
+      <!-- Dashboard, Menu Utama & Jadwal Saya tepat di bawah Menu Utama -->
       <div class="sidebar-group">
         <button class="dock-item active" data-nav="dashboard">
           <span class="nav-ico">⊞</span>
@@ -127,6 +127,10 @@
         <button class="dock-item" data-nav="menu-utama">
           <span class="nav-ico">🧭</span>
           <span>Menu Utama</span>
+        </button>
+        <button class="dock-item" data-nav="jadwal-saya">
+          <span class="nav-ico">🗓️</span>
+          <span>Jadwal Saya</span>
         </button>
       </div>
 
@@ -235,16 +239,16 @@
       </header>
 
       <main class="main-workspace">
-        <!-- DASHBOARD VIEW (Bersih tanpa 12 modul, langsung fokus ringkasan) -->
+        <!-- DASHBOARD VIEW -->
         <section id="view-dashboard" class="view-section active">
           <div class="workspace-title-row">
             <div>
               <h1 class="page-heading">Dashboard Portal</h1>
-              <p class="page-subheading">Pantau rekap kehadiran pribadi dan status layanan harian SMK Plus An-Nuur.</p>
+              <p class="page-subheading">Pantau rekap kehadiran pribadi, jadwal mengajar hari ini, dan status layanan SMK Plus An-Nuur.</p>
             </div>
             <div class="workspace-quick-pills">
-              <button class="btn btn-amber-soft" data-nav="menu-utama">🧭 Buka Menu Utama (12 Modul)</button>
-              <span class="tag-emerald">● Cloud Terhubung</span>
+              <button class="btn btn-amber-soft" data-nav="jadwal-saya">🗓️ Jadwal Mengajar Hari Ini</button>
+              <button class="btn btn-outline" data-nav="menu-utama">🧭 Menu Utama (12 Modul)</button>
             </div>
           </div>
 
@@ -266,7 +270,7 @@
 
               <div class="carousel-bottom">
                 <button class="btn btn-amber-soft" id="btn-my-att-detail">📑 Lihat Rincian Catatan</button>
-                <button class="btn btn-outline" data-module="agenda-guru">+ Catat Agenda Mengajar</button>
+                <button class="btn btn-outline" data-nav="jadwal-saya">🗓️ Cek Jadwal Mengajar Saya</button>
               </div>
             </article>
 
@@ -284,15 +288,15 @@
                 <span class="tag-emerald" id="widget-presensi-badge">100% Hadir</span>
               </div>
               <div class="quick-trio">
+                <button class="quick-btn" data-nav="jadwal-saya">🗓️<span>Jadwal Saya</span></button>
                 <button class="quick-btn" data-nav="menu-utama">🧭<span>Menu Utama</span></button>
                 <button class="quick-btn" data-module="kalender">📅<span>Kalender</span></button>
-                <button class="quick-btn" data-module="buku-tamu">📖<span>Tamu</span></button>
               </div>
             </aside>
           </div>
         </section>
 
-        <!-- MENU UTAMA VIEW (Berisi 12 Modul Lengkap di bawah Dashboard) -->
+        <!-- MENU UTAMA VIEW (Berisi 12 Modul Lengkap) -->
         <section id="view-menu-utama" class="view-section hidden">
           <div class="shortcut-section glass-panel">
             <div class="shortcut-header">
@@ -311,6 +315,25 @@
               </div>
             </div>
             <div class="shortcut-grid" id="shortcut-grid"></div>
+          </div>
+        </section>
+
+        <!-- JADWAL SAYA & JADWAL PELAJARAN VIEW (Di bawah Menu Utama) -->
+        <section id="view-jadwal-saya" class="view-section hidden">
+          <div class="module-container glass-panel">
+            <div class="module-topbar">
+              <div class="module-heading">
+                <h2 id="jadwal-saya-heading">🗓️ Jadwal Mengajar &amp; Piket Saya</h2>
+                <small class="text-muted" id="jadwal-saya-sub">Semester 1 Tahun Pelajaran 2026/2027 • SMK Plus An-Nuur</small>
+              </div>
+              <div class="filter-tabs" id="jadwal-view-tabs">
+                <button class="tab-btn active" data-jtab="hari-ini">Hari Ini</button>
+                <button class="tab-btn" data-jtab="mingguan-saya">Jadwal Saya (Seminggu)</button>
+                <button class="tab-btn" data-jtab="semua-kelas">Jadwal Pelajaran Kelas</button>
+                <button class="tab-btn" data-jtab="piket-guru">Jadwal Piket Harian</button>
+              </div>
+            </div>
+            <div id="jadwal-saya-content"></div>
           </div>
         </section>
 
