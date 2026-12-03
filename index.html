@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=13" />
+  <link rel="stylesheet" href="css/style.css?v=14" />
 </head>
 <body>
   <!-- Ambient Background & Watermark Logo Transparan -->
@@ -72,14 +72,14 @@
       </div>
 
       <div class="lamp-login-card" id="lamp-login-card">
-        <div class="lamp-card-tag">PORTAL TERPADU • AKSES GURU &amp; ADMIN</div>
+        <div class="lamp-card-tag">PORTAL TERPADU • AKSES GURU, WAKASEK &amp; ADMIN</div>
         <h2>Selamat Datang</h2>
-        <p class="text-muted" style="font-size:0.84rem;margin-bottom:16px;">Masuk menggunakan akun guru (Kode Guru / Username) atau Administrator.</p>
+        <p class="text-muted" style="font-size:0.84rem;margin-bottom:16px;">Masuk menggunakan akun Guru, Wakasek, atau Administrator.</p>
 
         <form id="form-login">
           <div class="form-group">
             <label for="login-username">Username / Kode Guru</label>
-            <input type="text" id="login-username" placeholder="Contoh: admin, f1, c, d1, atau l" required autocomplete="username" />
+            <input type="text" id="login-username" placeholder="Contoh: admin, rahman, f1, c, d1" required autocomplete="username" />
           </div>
           <div class="form-group">
             <label for="login-password">Kata Sandi</label>
@@ -98,13 +98,13 @@
         </form>
 
         <div class="lamp-footer-note">
-          Admin: <strong>admin</strong> / <strong>annuur2026</strong> • Guru: <strong>[kode guru]</strong> / <strong>annuur2026</strong>
+          Admin: <strong>admin</strong> / <strong>323200</strong> (atau <strong>annuur2026</strong>)
         </div>
       </div>
     </div>
   </section>
 
-  <!-- MAIN APPLICATION SHELL (BENTO SAAS LAYOUT DENGAN SIDEBAR KIRI) -->
+  <!-- MAIN APPLICATION SHELL -->
   <div class="app-shell">
     <!-- LEFT SIDEBAR -->
     <aside class="left-sidebar glass-panel" id="bottom-dock">
@@ -118,7 +118,6 @@
         </div>
       </div>
 
-      <!-- Dashboard, Menu Utama & Jadwal Saya tepat di bawah Menu Utama -->
       <div class="sidebar-group">
         <button class="dock-item active" data-nav="dashboard">
           <span class="nav-ico">⊞</span>
@@ -318,7 +317,7 @@
           </div>
         </section>
 
-        <!-- JADWAL SAYA & JADWAL PELAJARAN VIEW (Di bawah Menu Utama) -->
+        <!-- JADWAL SAYA & JADWAL PELAJARAN VIEW -->
         <section id="view-jadwal-saya" class="view-section hidden">
           <div class="module-container glass-panel">
             <div class="module-topbar">
@@ -367,7 +366,6 @@
 
   <div class="toast-container" id="toast-container"></div>
 
-  <!-- Pengaman Lampu Instan -->
   <script>
     (function () {
       const lockScreen = document.getElementById('lock-screen');
@@ -406,6 +404,6 @@
       }, true);
     })();
   </script>
-  <script type="module" src="js/app.js"></script>
+  <script type="module" src="js/app.js?v=14"></script>
 </body>
 </html>

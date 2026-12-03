@@ -20,7 +20,7 @@ import * as Piket from './modules/piket.js';
 import * as TodoDivisi from './modules/todo-divisi.js';
 import * as Disposisi from './modules/disposisi.js';
 import * as Saran from './modules/saran.js';
-import * as DataPegawai from './modules/data-pegawai.js';
+import * as DataPegawai from './modules/data-pegawai.js?v=14';
 import * as Rapat from './modules/rapat.js';
 import * as BukuTamu from './modules/buku-tamu.js';
 

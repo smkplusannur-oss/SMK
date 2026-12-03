@@ -11,16 +11,17 @@ export const meta = {
 function getRoleBadge(role) {
   const r = String(role || 'guru').toLowerCase();
   if (r === 'admin') return '<span class="tag-amber">ADMIN</span>';
-  if (r === 'wakasek') return '<span class="badge-pill" style="background:rgba(56,189,248,0.2);color:#7dd3fc;border-color:rgba(56,189,248,0.4);">WAKASEK</span>';
+  if (r === 'wakasek') return '<span class="badge-pill" style="background:rgba(56,189,248,0.22);color:#7dd3fc;border-color:rgba(56,189,248,0.45);">WAKASEK</span>';
   return '<span class="tag-emerald">GURU</span>';
 }
 
-function openCustomActionModal(htmlContent) {
+function showPegawaiModal(htmlContent) {
   let modal = document.getElementById('pegawai-action-modal');
   if (!modal) {
     modal = document.createElement('div');
     modal.id = 'pegawai-action-modal';
     modal.className = 'modal-backdrop';
+    modal.style.zIndex = '999';
     document.body.appendChild(modal);
   }
   modal.innerHTML = `<div class="modal-box glass-panel" style="max-width:440px;">${htmlContent}</div>`;
@@ -77,7 +78,7 @@ export function render(container) {
       <div class="sub-card">
         <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
           <h3 style="font-size:1rem;">Direktori PTK &amp; Akun Login Guru (${s.dataPegawai.length})</h3>
-          ${!adminMode ? '<span class="badge-pill">Mode Lihat Saja (Login Admin untuk Kelola Akun)</span>' : ''}
+          ${!adminMode ? '<span class="badge-pill">Mode Lihat Saja</span>' : ''}
         </div>
         <table class="data-table">
           <thead>
@@ -90,7 +91,7 @@ export function render(container) {
             </tr>
           </thead>
           <tbody>
-            ${s.dataPegawai.map((p) => `
+            ${s.dataPegawai.map((p, idx) => `
               <tr>
                 <td>
                   <strong>${p.nama}</strong>
@@ -104,9 +105,9 @@ export function render(container) {
                 <td><span class="tag-emerald">${p.status || 'Aktif'}</span></td>
                 ${adminMode ? `
                   <td style="white-space:nowrap;">
-                    <button type="button" class="btn btn-outline btn-edit-pegawai" data-id="${String(p.id)}">🔑 Ubah Sandi / Role</button>
+                    <button type="button" class="btn btn-outline" data-action="edit" data-index="${idx}" data-username="${p.username || ''}">🔑 Ubah Sandi &amp; Role</button>
                     ${String(p.username).toLowerCase() !== 'admin'
-                      ? `<button type="button" class="btn btn-danger btn-del-pegawai" data-id="${String(p.id)}">🗑️ Hapus</button>`
+                      ? `<button type="button" class="btn btn-danger" data-action="delete" data-index="${idx}" data-username="${p.username || ''}">🗑️ Hapus</button>`
                       : ''}
                   </td>
                 ` : ''}
@@ -131,7 +132,7 @@ export function render(container) {
 
       const exists = getState().dataPegawai.some((p) => String(p.username || '').toLowerCase() === username);
       if (exists) {
-        alert(`Username "${username}" sudah digunakan! Silakan pilih username lain.`);
+        alert(`Username "${username}" sudah digunakan!`);
         return;
       }
 
@@ -145,115 +146,117 @@ export function render(container) {
           username,
           password
         });
-      }, `Akun guru "${username}" berhasil ditambahkan`);
+      }, `Akun "${username}" berhasil ditambahkan`);
 
       e.target.reset();
       render(container);
     };
   }
 
-  // Tampilan Modal Ubah Sandi & Role
-  container.querySelectorAll('.btn-edit-pegawai').forEach((btn) => {
-    btn.onclick = (e) => {
+  // Event Delegation untuk Tombol Ubah Sandi & Hapus agar selalu aktif
+  const tableEl = container.querySelector('table');
+  if (tableEl) {
+    tableEl.onclick = (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
       e.preventDefault();
-      e.stopPropagation();
-      const targetId = String(btn.dataset.id);
-      const user = getState().dataPegawai.find((x) => String(x.id) === targetId);
+
+      const idx = Number(btn.dataset.index);
+      const action = btn.dataset.action;
+      const list = getState().dataPegawai;
+      const user = list[idx];
       if (!user) return;
 
-      const isMainAdmin = String(user.username).toLowerCase() === 'admin';
-      const modal = openCustomActionModal(`
-        <div class="modal-header">
-          <h3>🔑 Ubah Sandi &amp; Role Akun</h3>
-          <button type="button" class="mini-btn" data-close-pegawai-modal>✕</button>
-        </div>
-        <form id="form-modal-edit-pegawai">
-          <div class="sub-card" style="margin-bottom:12px;padding:12px;">
+      if (action === 'edit') {
+        const isMainAdmin = String(user.username).toLowerCase() === 'admin';
+        const modal = showPegawaiModal(`
+          <div class="modal-header">
+            <h3>🔑 Ubah Sandi &amp; Role Akun</h3>
+            <button type="button" class="mini-btn" data-close-pegawai-modal>✕</button>
+          </div>
+          <form id="form-modal-edit-pegawai">
+            <div class="sub-card" style="margin-bottom:12px;padding:12px;">
+              <strong>${user.nama}</strong>
+              <div class="text-muted" style="font-size:0.78rem;margin-top:2px;">Username: <code style="color:var(--accent-secondary);">${user.username}</code></div>
+            </div>
+            <div class="form-group">
+              <label>Jabatan / Tugas</label>
+              <input type="text" name="jabatan" value="${user.jabatan || ''}" required />
+            </div>
+            <div class="form-group">
+              <label>Role Akses</label>
+              <select name="role" ${isMainAdmin ? 'disabled' : ''}>
+                <option value="guru" ${user.role === 'guru' ? 'selected' : ''}>Guru / Staf</option>
+                <option value="wakasek" ${user.role === 'wakasek' ? 'selected' : ''}>Wakasek (Wakil Kepala Sekolah)</option>
+                <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Administrator</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Password Baru</label>
+              <input type="text" name="password" value="${user.password || ''}" required minlength="4" />
+            </div>
+            <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+              <button type="button" class="btn btn-outline" data-close-pegawai-modal>Batal</button>
+              <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            </div>
+          </form>
+        `);
+
+        const editForm = modal.querySelector('#form-modal-edit-pegawai');
+        editForm.onsubmit = (ev) => {
+          ev.preventDefault();
+          const fd = new FormData(editForm);
+          const newPass = String(fd.get('password') || '').trim();
+          const newJabatan = String(fd.get('jabatan') || user.jabatan).trim();
+          const newRole = isMainAdmin ? 'admin' : String(fd.get('role') || user.role);
+
+          updateState((st) => {
+            if (st.dataPegawai[idx]) {
+              st.dataPegawai[idx].password = newPass;
+              st.dataPegawai[idx].jabatan = newJabatan;
+              st.dataPegawai[idx].role = newRole;
+            }
+            if (st.currentUser && String(st.currentUser.username).toLowerCase() === String(user.username).toLowerCase()) {
+              st.currentUser.role = newRole;
+              st.currentUser.jabatan = newJabatan;
+            }
+          }, `Sandi & role "${user.username}" berhasil diubah`);
+
+          modal.classList.add('hidden');
+          render(container);
+        };
+      }
+
+      if (action === 'delete') {
+        const modal = showPegawaiModal(`
+          <div class="modal-header">
+            <h3 style="color:var(--accent-coral);">🗑️ Hapus Akun Guru</h3>
+            <button type="button" class="mini-btn" data-close-pegawai-modal>✕</button>
+          </div>
+          <div class="sub-card" style="margin-bottom:14px;border-color:rgba(251,113,133,0.45);">
+            <p style="font-size:0.86rem;line-height:1.5;margin-bottom:8px;">
+              Yakin ingin menghapus akun berikut dari daftar PTK?
+            </p>
             <strong>${user.nama}</strong>
-            <div class="text-muted" style="font-size:0.78rem;margin-top:2px;">Username: <code style="color:var(--accent-secondary);">${user.username}</code></div>
+            <div class="text-muted" style="font-size:0.78rem;margin-top:2px;">
+              Username: <code>${user.username}</code> • Role: ${String(user.role || 'guru').toUpperCase()}
+            </div>
           </div>
-          <div class="form-group">
-            <label>Role Akses</label>
-            <select name="role" ${isMainAdmin ? 'disabled' : ''}>
-              <option value="guru" ${user.role === 'guru' ? 'selected' : ''}>Guru / Staf</option>
-              <option value="wakasek" ${user.role === 'wakasek' ? 'selected' : ''}>Wakasek (Wakil Kepala Sekolah)</option>
-              <option value="admin" ${user.role === 'admin' ? 'selected' : ''}>Administrator</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label>Password Baru (Minimal 4 karakter)</label>
-            <input type="text" name="password" value="${user.password || ''}" required minlength="4" placeholder="Masukkan sandi baru..." />
-          </div>
-          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px;">
+          <div style="display:flex;gap:8px;justify-content:flex-end;">
             <button type="button" class="btn btn-outline" data-close-pegawai-modal>Batal</button>
-            <button type="submit" class="btn btn-primary">Simpan Perubahan</button>
+            <button type="button" class="btn btn-danger" id="btn-confirm-del-ptk">Ya, Hapus Akun</button>
           </div>
-        </form>
-      `);
+        `);
 
-      const editForm = modal.querySelector('#form-modal-edit-pegawai');
-      editForm.onsubmit = (ev) => {
-        ev.preventDefault();
-        const fd = new FormData(editForm);
-        const newPass = String(fd.get('password') || '').trim();
-        const newRole = isMainAdmin ? 'admin' : String(fd.get('role') || user.role);
+        modal.querySelector('#btn-confirm-del-ptk').onclick = () => {
+          updateState((st) => {
+            st.dataPegawai.splice(idx, 1);
+          }, `Akun "${user.nama}" telah dihapus`);
 
-        if (newPass.length < 4) return;
-
-        updateState((st) => {
-          const item = st.dataPegawai.find((x) => String(x.id) === targetId);
-          if (item) {
-            item.password = newPass;
-            item.role = newRole;
-          }
-          if (st.currentUser && String(st.currentUser.id) === targetId) {
-            st.currentUser.role = newRole;
-          }
-        }, `Sandi & role akun "${user.username}" diperbarui`);
-
-        modal.classList.add('hidden');
-        render(container);
-      };
+          modal.classList.add('hidden');
+          render(container);
+        };
+      }
     };
-  });
-
-  // Tampilan Modal Konfirmasi Hapus Akun
-  container.querySelectorAll('.btn-del-pegawai').forEach((btn) => {
-    btn.onclick = (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-      const targetId = String(btn.dataset.id);
-      const user = getState().dataPegawai.find((x) => String(x.id) === targetId);
-      if (!user) return;
-
-      const modal = openCustomActionModal(`
-        <div class="modal-header">
-          <h3 style="color:var(--accent-coral);">🗑️ Hapus Akun Guru</h3>
-          <button type="button" class="mini-btn" data-close-pegawai-modal>✕</button>
-        </div>
-        <div class="sub-card" style="margin-bottom:14px;border-color:rgba(251,113,133,0.45);">
-          <p style="font-size:0.86rem;line-height:1.5;margin-bottom:8px;">
-            Apakah Anda yakin ingin menghapus akun berikut secara permanen?
-          </p>
-          <strong>${user.nama}</strong>
-          <div class="text-muted" style="font-size:0.78rem;margin-top:2px;">
-            Jabatan: ${user.jabatan} • Username: <code>${user.username}</code>
-          </div>
-        </div>
-        <div style="display:flex;gap:8px;justify-content:flex-end;">
-          <button type="button" class="btn btn-outline" data-close-pegawai-modal>Batal</button>
-          <button type="button" class="btn btn-danger" id="btn-confirm-delete-pegawai">Ya, Hapus Akun</button>
-        </div>
-      `);
-
-      modal.querySelector('#btn-confirm-delete-pegawai').onclick = () => {
-        updateState((st) => {
-          st.dataPegawai = st.dataPegawai.filter((x) => String(x.id) !== targetId);
-        }, `Akun "${user.nama}" telah dihapus`);
-
-        modal.classList.add('hidden');
-        render(container);
-      };
-    };
-  });
+  }
 }
