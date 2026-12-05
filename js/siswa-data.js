@@ -19,3 +19,22 @@ export function getSiswaByKelas(kelasKode) {
       status: row.status || 'Aktif'
     }));
 }
+
+export function getAllSiswaGrouped() {
+  const s = getState();
+  const list = Array.isArray(s.dataSiswa) ? s.dataSiswa : [];
+  const grouped = {};
+  list.forEach((row) => {
+    const k = String(row.kelas || '').trim();
+    if (!k) return;
+    if (!grouped[k]) grouped[k] = [];
+    grouped[k].push({
+      id: row.id,
+      kelas: k,
+      nama: row.nama,
+      jk: row.jk,
+      status: row.status || 'Aktif'
+    });
+  });
+  return grouped;
+}

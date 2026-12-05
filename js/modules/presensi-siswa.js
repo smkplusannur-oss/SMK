@@ -1,11 +1,10 @@
 import { getState, updateState, isAdmin } from '../store.js?v=20';
 import { getSiswaByKelas } from '../siswa-data.js?v=20';
-import { DAFTAR_KELAS, findGuruByAccount, getJadwalGuruAktifSekarang } from '../jadwal-data.js?v=19';
 import {
   DAFTAR_KELAS,
   findGuruByAccount,
   getJadwalGuruAktifSekarang
-} from '../jadwal-data.js?v=18';
+} from '../jadwal-data.js?v=20';
 
 export const meta = {
   id: 'presensi-siswa',
@@ -157,13 +156,13 @@ export function render(container) {
         </div>
 
         <div class="sub-card">
-          <h3 style="margin-bottom:10px;font-size:1rem;">📊 Rekap Presensi Kelas Tersimpan (${s.presensiSiswa.length})</h3>
+          <h3 style="margin-bottom:10px;font-size:1rem;">📊 Rekap Presensi Kelas Tersimpan (${(s.presensiSiswa || []).length})</h3>
           <table class="data-table">
             <thead>
               <tr><th>Tanggal &amp; Jam</th><th>Kelas &amp; Mapel</th><th>Guru</th><th>H / Total</th><th>Ketidakhadiran</th></tr>
             </thead>
             <tbody>
-              ${s.presensiSiswa.length === 0
+              ${(s.presensiSiswa || []).length === 0
                 ? '<tr><td colspan="5" class="text-muted">Belum ada catatan presensi siswa tersimpan.</td></tr>'
                 : s.presensiSiswa.map((p) => {
                     const pct = p.total ? Math.round((p.hadir / p.total) * 100) : 100;
@@ -231,6 +230,7 @@ export function render(container) {
         });
 
         updateState((st) => {
+          if (!Array.isArray(st.presensiSiswa)) st.presensiSiswa = [];
           st.presensiSiswa.unshift({
             id: Date.now(),
             tanggal,
