@@ -1,4 +1,4 @@
-import { getState } from './store.js?v=19';
+import { getState } from './store.js?v=20';
 
 export function getSiswaByKelas(kelasKode) {
   const s = getState();

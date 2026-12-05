@@ -1,4 +1,4 @@
-import { getState, updateState, isAdmin } from '../store.js?v=19';
+import { getState, updateState, isAdmin } from '../store.js?v=20';
 import { getSiswaByKelas } from '../siswa-data.js?v=19';
 import { DAFTAR_KELAS, findGuruByAccount, getJadwalGuruAktifSekarang } from '../jadwal-data.js?v=19';
 import {
