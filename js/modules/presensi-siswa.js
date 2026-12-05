@@ -1,10 +1,5 @@
 import { getState, updateState, isAdmin } from '../store.js?v=20';
-import { getSiswaByKelas } from '../siswa-data.js?v=20';
-import {
-  DAFTAR_KELAS,
-  findGuruByAccount,
-  getJadwalGuruAktifSekarang
-} from '../jadwal-data.js?v=20';
+import * as JadwalData from '../jadwal-data.js?v=20';
 
 export const meta = {
   id: 'presensi-siswa',
@@ -15,25 +10,80 @@ export const meta = {
 };
 
 export function calcPresensiPct(s) {
-  const list = Array.isArray(s.presensiSiswa) ? s.presensiSiswa : [];
+  const list = Array.isArray(s?.presensiSiswa) ? s.presensiSiswa : [];
   if (!list.length) return 100;
   const total = list.reduce((acc, r) => acc + Number(r.total || 0), 0);
   const hadir = list.reduce((acc, r) => acc + Number(r.hadir || 0), 0);
   return total ? Math.round((hadir / total) * 100) : 100;
 }
 
+// Ambil siswa langsung dari state.dataSiswa (tab data_siswa Google Sheets)
+function ambilSiswaKelas(kelasKode) {
+  const s = getState();
+  const target = String(kelasKode || '').trim().toUpperCase();
+  const list = Array.isArray(s.dataSiswa) ? s.dataSiswa : [];
+  return list
+    .filter((row) => {
+      const k = String(row.kelas || '').trim().toUpperCase();
+      const st = String(row.status || 'Aktif').trim().toLowerCase();
+      return k === target && st !== 'nonaktif' && st !== 'keluar';
+    })
+    .map((row, i) => ({
+      id: row.id || `SIS-${i + 1}`,
+      kelas: row.kelas,
+      nama: String(row.nama || '').trim(),
+      jk: String(row.jk || 'L').trim().toUpperCase()
+    }));
+}
+
+// Pencocokan jadwal aman (tetap jalan meski jadwal-data.js versi lama)
+function cekJadwalAktif(guruObj, now = new Date()) {
+  if (typeof JadwalData.getJadwalGuruAktifSekarang === 'function') {
+    return JadwalData.getJadwalGuruAktifSekarang(guruObj, now);
+  }
+  const hariMap = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
+  const hariIni = hariMap[now.getDay()] || 'SENIN';
+  const rawList = typeof JadwalData.getJadwalGuruHariIni === 'function'
+    ? JadwalData.getJadwalGuruHariIni(guruObj, hariIni)
+    : [];
+
+  const grouped = new Map();
+  rawList.forEach((item) => {
+    const key = `${item.kelas}__${item.kode}`;
+    if (!grouped.has(key)) {
+      grouped.set(key, {
+        kelas: item.kelas,
+        kode: item.kode,
+        mapel: item.mapel,
+        jamLabel: `Jam ${item.jam}`,
+        waktuLabel: item.waktu
+      });
+    }
+  });
+
+  return {
+    hariIni,
+    jamSekarang: now.toTimeString().slice(0, 5),
+    sedangBerlangsung: [],
+    semuaSesiHariIni: Array.from(grouped.values())
+  };
+}
+
 export function render(container) {
   const s = getState();
-  const activeAccount = s.currentUser || s.user;
-  const roleLower = String(activeAccount?.role || 'guru').toLowerCase();
+  const activeAccount = s.currentUser || s.user || { name: 'Guru', role: 'guru' };
+  const roleLower = String(activeAccount.role || 'guru').toLowerCase();
   const isSupervisor = isAdmin() || roleLower === 'wakasek' || roleLower === 'kepsek';
 
   const normalizedAcc = {
     ...activeAccount,
-    username: String(activeAccount?.username || '').split('@')[0]
+    username: String(activeAccount.username || '').split('@')[0]
   };
-  const guruObj = findGuruByAccount(normalizedAcc);
-  const jadwalInfo = guruObj ? getJadwalGuruAktifSekarang(guruObj, new Date()) : null;
+  const guruObj = typeof JadwalData.findGuruByAccount === 'function'
+    ? JadwalData.findGuruByAccount(normalizedAcc)
+    : null;
+  const jadwalInfo = guruObj ? cekJadwalAktif(guruObj, new Date()) : null;
+  const daftarKelas = Array.isArray(JadwalData.DAFTAR_KELAS) ? JadwalData.DAFTAR_KELAS : [];
 
   let availableSessions = [];
   let isLiveMatched = false;
@@ -44,7 +94,7 @@ export function render(container) {
   } else if (jadwalInfo && jadwalInfo.semuaSesiHariIni.length > 0) {
     availableSessions = jadwalInfo.semuaSesiHariIni;
   } else if (isSupervisor) {
-    availableSessions = DAFTAR_KELAS.map((k) => ({
+    availableSessions = daftarKelas.map((k) => ({
       kelas: k,
       kode: 'SUPERVISI',
       mapel: 'Monitoring / Supervisi Kelas',
@@ -58,7 +108,7 @@ export function render(container) {
   function renderView() {
     const activeSession = availableSessions[selectedIdx] || null;
     const kelasNama = activeSession ? activeSession.kelas : '';
-    const daftarSiswa = kelasNama ? getSiswaByKelas(kelasNama) : [];
+    const daftarSiswa = kelasNama ? ambilSiswaKelas(kelasNama) : [];
     const todayIso = new Date().toISOString().slice(0, 10);
 
     const statusMap = {};
@@ -118,7 +168,7 @@ export function render(container) {
 
                 ${daftarSiswa.length === 0 ? `
                   <p class="text-muted" style="font-size:0.82rem;">
-                    Data siswa kelas <strong>${kelasNama}</strong> belum terbaca dari Google Sheets. Pastikan tab <code>data_siswa</code> sudah di-import lalu refresh halaman.
+                    Data siswa kelas <strong>${kelasNama}</strong> belum terbaca dari Google Sheets (total terbaca: ${(s.dataSiswa || []).length} siswa). Pastikan tab <code>data_siswa</code> di Sheets sudah diisi &amp; Apps Script sudah di-deploy ulang.
                   </p>
                 ` : `
                   <div style="max-height:360px;overflow-y:auto;padding-right:4px;">
