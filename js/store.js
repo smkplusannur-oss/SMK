@@ -30,11 +30,11 @@ const DEFAULT_STATE = {
   soundEnabled: true,
   currentUser: null,
   user: {
-    name: 'Administrator Sekolah',
-    email: 'admin@smkannuur.sch.id',
-    role: 'Admin Sistem & Operator',
-    nip: '-',
-    unit: 'SMK Plus An-Nuur Kec. Sukarame'
+    name: 'Azi Ahmad Fauzan, S.Pd.',
+    email: 'azifauzan71@guru.smk.belajar.id',
+    role: 'Staf Divisi Keuangan',
+    nip: '19940812 202012 1 004',
+    unit: 'Tata Usaha & Keuangan SMK Plus An-Nuur'
   },
   announcements: [
     {
@@ -45,11 +45,32 @@ const DEFAULT_STATE = {
       detail: 'Pelaksanaan PAS Ganjil berbasis CBT dilaksanakan serentak di Lab Komputer 1, 2, dan 3 mulai pukul 07:30 WIB.'
     },
     {
+      tag: 'Keuangan',
+      date: 's.d. 28 Nov 2026',
+      title: 'VERIFIKASI SPJ & REALISASI BOS TAHAP II',
+      desc: 'Pengumpulan berkas bukti transaksi dan kuitansi kegiatan ekstrakurikuler paling lambat hari Jumat pukul 14:00 WIB.',
+      detail: 'Bendahara masing-masing program keahlian wajib mengunggah rekapitulasi ke menu Disposisi & Todo Divisi.'
+    },
+    {
       tag: 'Kepegawaian',
       date: 'Setiap Hari Kerja',
       title: 'PEMBARUAN PRESENSI & JURNAL MENGAJAR DIGITAL',
       desc: 'Bapak/Ibu Guru dimohon mengisi Agenda Guru dan Presensi Siswa maksimal 15 menit setelah jam pelajaran dimulai.',
       detail: 'Data presensi terintegrasi langsung dengan laporan piket harian dan rekapitulasi bulanan kepala sekolah.'
+    },
+    {
+      tag: 'Info',
+      date: 's.d. 5 Nov 2026',
+      title: 'PELAKSANAAN TKA',
+      desc: 'Pelaksanaan TKA (gelombang 2 mulai Senin 2 Nov s.d. Kamis 5 Nov). Waktu pelaksanaan 07:00 s.d. 09:00. KMB tetap efektif untuk semua kelas X dan XI. Upacara hari Senin dipertimbangkan untuk kelas XII.',
+      detail: 'Pengawas ruang hadir 30 menit sebelum tes dimulai di ruang panitia TKA SMK Plus An-Nuur Kec. Sukarame.'
+    },
+    {
+      tag: 'Humas & DUDI',
+      date: '20 Nov 2026',
+      title: 'SINKRONISASI KURIKULUM & KUNJUNGAN INDUSTRI',
+      desc: 'Persiapan pemberangkatan Praktik Kerja Lapangan (PKL) siswa kelas XII bersama mitra industri regional Tasikmalaya.',
+      detail: 'Pembekalan teknis dan penyerahan surat tugas pembimbing tersedia di modul Izin & Tugas.'
     }
   ],
   shortcutOrder: [
@@ -59,32 +80,70 @@ const DEFAULT_STATE = {
   ],
   hiddenShortcuts: [],
   notifications: [
-    { id: 1, text: 'Sistem Portal SMK Plus An-Nuur terhubung ke Google Sheets', time: 'Baru saja', read: false }
+    { id: 1, text: 'Pelaksanaan TKA Gelombang 2 dimulai pukul 07:00 WIB', time: 'Baru saja', read: false },
+    { id: 2, text: 'Disposisi baru dari Kepala Sekolah: Verifikasi RAB Praktikum', time: '15 mnt lalu', read: false },
+    { id: 3, text: 'Rekap Presensi Siswa hari ini mencapai 98.5%', time: '1 jam lalu', read: false }
   ],
-  kalender: [],
+  kalender: [
+    { id: 1, tanggal: '2026-12-02', kegiatan: 'Rapat Koordinasi Panitia PAS', kategori: 'Rapat' },
+    { id: 2, tanggal: '2026-12-07', kegiatan: 'Hari Pertama PAS Ganjil', kategori: 'Akademik' },
+    { id: 3, tanggal: '2026-12-19', kegiatan: 'Pembagian Rapor Semester Ganjil', kategori: 'Akademik' }
+  ],
   agendaGuru: [],
-  izinTugas: [],
+  izinTugas: [
+    { id: 1, nama: 'Ustd. Ihah Muplihah, S.Ag.', jenis: 'Tugas Luar', tanggal: '2026-12-01', keterangan: 'Pendampingan Lomba MTQ Tingkat Kabupaten', status: 'Disetujui' }
+  ],
   dataSiswa: [],
   presensiSiswa: [],
-  penyambutan: [],
-  piket: [],
-  todoDivisi: [],
-  disposisi: [],
-  saran: [],
-  dataPegawai: [structuredClone(ADMIN_DEFAULT)],
-  rapat: [],
-  bukuTamu: []
+  penyambutan: [
+    { id: 1, petugas: 'Azi Ahmad Fauzan, S.Pd.', pos: 'Gerbang Utama', waktu: '06:30 - 07:00', catatan: 'Penyambutan 5S & pemeriksaan kerapihan seragam' },
+    { id: 2, petugas: 'Nazarudin, S.Kom.', pos: 'Area Parkir Siswa', waktu: '06:30 - 07:00', catatan: 'Penertiban kendaraan siswa' }
+  ],
+  piket: [
+    { id: 1, hari: 'Selasa', petugas: 'Azi Ahmad Fauzan, S.Pd.', keterlambatan: 2, kejadian: '2 siswa terlambat karena hujan, sudah dibina' }
+  ],
+  todoDivisi: [
+    { id: 1, tugas: 'Rekapitulasi SPJ BOS Tahap II', prioritas: 'Tinggi', selesai: false },
+    { id: 2, tugas: 'Validasi Honorarium Pengawas TKA', prioritas: 'Sedang', selesai: true }
+  ],
+  disposisi: [
+    { id: 1, nomor: '045/SMK-AN/XII/2026', pengirim: 'Kepala SMK Plus An-Nuur', perihal: 'Pencairan Dana Operasional Uji Kompetensi', tujuan: 'Divisi Keuangan', status: 'Ditindaklanjuti' }
+  ],
+  saran: [
+    { id: 1, pengirim: 'Siswa Kelas XI RPL', kategori: 'Sarana Prasarana', isi: 'Penambahan titik Wi-Fi di area gazebo perpustakaan.', balasan: 'Sudah masuk agenda pengadaan bulan ini.' }
+  ],
+  dataPegawai: [
+    structuredClone(ADMIN_DEFAULT),
+    { id: 2, nama: 'Azi Ahmad Fauzan, S.Pd.', jabatan: 'Staf Divisi Keuangan', role: 'guru', username: 'azifauzan', password: '123', status: 'Hadir' },
+    { id: 3, nama: 'Ustd. Ihah Muplihah, S.Ag.', jabatan: 'Guru PAI', role: 'guru', username: 'ihah', password: '123', status: 'Tugas Luar' },
+    { id: 4, nama: 'Nenden Kartika, S.Pd.', jabatan: 'Wali Kelas X TKJ 1', role: 'guru', username: 'nenden', password: '123', status: 'Hadir' },
+    { id: 5, nama: 'Nazarudin, S.Kom.', jabatan: 'Kepala Lab Komputer', role: 'guru', username: 'nazarudin', password: '123', status: 'Hadir' }
+  ],
+  rapat: [
+    { id: 1, judul: 'Evaluasi Keuangan & Persiapan PAS', tanggal: '2026-12-01', pimpinan: 'Kepala Sekolah', notulensi: 'Segera finalisasi anggaran penggandaan soal PAS.' }
+  ],
+  bukuTamu: [
+    { id: 1, nama: 'H. Ahmad Suryana', instansi: 'Pengawas Pembina KCD', keperluan: 'Monitoring Pelaksanaan TKA', jamMasuk: '08:15', jamKeluar: '10:30' },
+    { id: 2, nama: 'Rina Marlina', instansi: 'PT Telkom Tasikmalaya', keperluan: 'Koordinasi Tempat PKL RPL', jamMasuk: '11:05', jamKeluar: '' }
+  ]
 };
 
 let state = loadState();
 const listeners = new Set();
 
 function ensureAdminExists(targetState) {
-  if (!Array.isArray(targetState.dataPegawai)) targetState.dataPegawai = [];
-  if (!Array.isArray(targetState.dataSiswa)) targetState.dataSiswa = [];
-  if (!Array.isArray(targetState.presensiSiswa)) targetState.presensiSiswa = [];
-  if (!Array.isArray(targetState.agendaGuru)) targetState.agendaGuru = [];
-
+  if (!Array.isArray(targetState.dataPegawai)) {
+    targetState.dataPegawai = [];
+  }
+  if (!Array.isArray(targetState.dataSiswa)) {
+    targetState.dataSiswa = [];
+  }
+  if (!Array.isArray(targetState.presensiSiswa)) {
+    targetState.presensiSiswa = [];
+  }
+  if (!Array.isArray(targetState.agendaGuru)) {
+    targetState.agendaGuru = [];
+  }
   const hasAdmin = targetState.dataPegawai.some(
     (p) => p.role === 'admin' || String(p.username).toLowerCase() === 'admin'
   );
@@ -117,21 +176,16 @@ export async function pullFromGoogleSheets() {
   try {
     const res = await fetch(GOOGLE_SHEET_API_URL);
     const json = await res.json();
-    const incoming = (json && json.status === 'ok' && json.data) ? json.data : json;
+    const remoteData = (json && json.status === 'ok' && json.data) ? json.data : json;
 
-    if (incoming && typeof incoming === 'object') {
+    if (remoteData && typeof remoteData === 'object') {
       const savedUser = state.currentUser;
-      Object.keys(DEFAULT_STATE).forEach((key) => {
-        if (key === 'currentUser') return;
-        if (incoming[key] !== undefined) {
-          state[key] = incoming[key];
-        }
-      });
+      Object.assign(state, remoteData);
       state.currentUser = savedUser;
       ensureAdminExists(state);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       listeners.forEach((fn) => fn(state));
-      showToast(`Tersinkron dengan Sheets (${state.dataSiswa.length} siswa)`);
+      showToast(`Data tersinkron dengan Google Sheets (${state.dataSiswa.length} siswa)`);
     }
   } catch (err) {
     console.warn('Menggunakan cache lokal:', err);
@@ -145,7 +199,7 @@ export async function pushToGoogleSheets() {
       method: 'POST',
       mode: 'no-cors',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ state })
+      body: JSON.stringify({ state, ...state })
     });
   } catch (err) {
     console.warn('Gagal mengirim ke Google Sheets:', err);
