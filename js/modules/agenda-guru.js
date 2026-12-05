@@ -1,5 +1,6 @@
-import { getState, updateState } from '../store.js?v=18';
-import { getSiswaByKelas } from '../siswa-data.js?v=18';
+import { getState, updateState } from '../store.js?v=19';
+import { getSiswaByKelas } from '../siswa-data.js?v=19';
+import { DAFTAR_KELAS, findGuruByAccount, getJadwalGuruAktifSekarang } from '../jadwal-data.js?v=19';
 import {
   DAFTAR_KELAS,
   findGuruByAccount,
