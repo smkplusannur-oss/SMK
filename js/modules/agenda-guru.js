@@ -9,6 +9,37 @@ export const meta = {
   getBadge: (s) => `${Array.isArray(s?.agendaGuru) ? s.agendaGuru.length : 0} Jurnal`
 };
 
+// Cek apakah akun yang login adalah Admin atau Kepala Sekolah (akses penuh semua riwayat agenda)
+function isAdminOrKepsek(account) {
+  if (isAdmin()) return true;
+  const role = String(account?.role || '').trim().toLowerCase();
+  const jabatan = String(account?.jabatan || '').trim().toLowerCase();
+
+  if (role === 'admin' || role === 'kepsek') return true;
+  if (jabatan.includes('kepala sekolah') && !jabatan.includes('wakil') && !jabatan.includes('wakasek')) {
+    return true;
+  }
+  return false;
+}
+
+// Cek apakah catatan agenda milik guru yang sedang login
+function isOwnAgendaRecord(record, account, guruObj) {
+  if (!record || !account) return false;
+
+  const accUser = String(account.username || '').trim().toLowerCase().split('@')[0];
+  const recUser = String(record.guruUsername || '').trim().toLowerCase().split('@')[0];
+  if (accUser && recUser && accUser === recUser) return true;
+
+  const accName = String(account.name || account.nama || '').trim().toLowerCase();
+  const guruMasterName = String(guruObj?.nama || '').trim().toLowerCase();
+  const recGuru = String(record.guru || '').trim().toLowerCase();
+
+  if (accName && recGuru && accName === recGuru) return true;
+  if (guruMasterName && recGuru && guruMasterName === recGuru) return true;
+
+  return false;
+}
+
 // Ambil siswa langsung dari state.dataSiswa (tab data_siswa Google Sheets)
 function ambilSiswaKelas(kelasKode) {
   const s = getState();
@@ -29,13 +60,12 @@ function ambilSiswaKelas(kelasKode) {
 }
 
 // Mengecek apakah saat ini masih dalam jam pengajaran aktif guru & belum tutup sekolah
-function cekStatusJamMengajar(guruObj, isSupervisor, now = new Date()) {
+function cekStatusJamMengajar(guruObj, canManageAll, now = new Date()) {
   const hariMap = ['MINGGU', 'SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
   const hariIni = hariMap[now.getDay()] || 'SENIN';
   const jamStr = now.toTimeString().slice(0, 5);
   const nowMinutes = now.getHours() * 60 + now.getMinutes();
 
-  // Batas jam tutup KBM harian (dalam menit)
   const batasTutupMap = {
     MINGGU: 0,
     SENIN: 14 * 60 + 35,
@@ -52,7 +82,7 @@ function cekStatusJamMengajar(guruObj, isSupervisor, now = new Date()) {
     return {
       hariIni,
       jamStr,
-      bolehInput: isSupervisor && !sudahTutupSekolah,
+      bolehInput: canManageAll && !sudahTutupSekolah,
       alasanTutup: sudahTutupSekolah
         ? `Jam pengajaran hari ${hariIni} sudah tutup (pukul ${jamStr} WIB). Form input agenda dikunci.`
         : 'Akun tidak terhubung ke jadwal mengajar guru.',
@@ -121,10 +151,9 @@ function cekStatusJamMengajar(guruObj, isSupervisor, now = new Date()) {
   };
 }
 
-// Ekstrak teks dari file Word (.docx / .doc / .txt) langsung di browser tanpa library eksternal
+// Ekstrak teks dari file Word (.docx / .doc / .txt) langsung di browser
 async function bacaTeksDariFileWord(file) {
   const fileName = String(file.name || '').toLowerCase();
-
   if (fileName.endsWith('.txt')) {
     return await file.text();
   }
@@ -132,7 +161,6 @@ async function bacaTeksDariFileWord(file) {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
-  // Cek apakah format ZIP (.docx modern dimulai dengan signature PK 0x50 0x4B)
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && typeof DecompressionStream !== 'undefined') {
     const xmlText = await ekstrakDocumentXmlDariDocx(bytes);
     if (xmlText) {
@@ -149,7 +177,6 @@ async function bacaTeksDariFileWord(file) {
     }
   }
 
-  // Fallback untuk file .doc lama atau XML/HTML Word
   const rawDecoder = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   if (rawDecoder.includes('<html') || rawDecoder.includes('<w:t')) {
     const tmp = document.createElement('div');
@@ -158,7 +185,6 @@ async function bacaTeksDariFileWord(file) {
     if (clean.length > 5) return clean;
   }
 
-  // Ekstraksi karakter terbaca untuk .doc binary
   const readable = rawDecoder
     .replace(/[^\x20-\x7E\r\n\t\u00A0-\u024F]/g, ' ')
     .replace(/[ ]{3,}/g, '\n')
@@ -169,14 +195,13 @@ async function bacaTeksDariFileWord(file) {
   return readable.join('\n');
 }
 
-// Pembaca ZIP entry 'word/document.xml' menggunakan Web DecompressionStream bawaan browser
 async function ekstrakDocumentXmlDariDocx(bytes) {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   let offset = 0;
 
   while (offset + 30 < bytes.length) {
     const sig = view.getUint32(offset, true);
-    if (sig !== 0x04034b50) break; // Local file header signature
+    if (sig !== 0x04034b50) break;
 
     const compression = view.getUint16(offset + 8, true);
     const compSize = view.getUint32(offset + 18, true);
@@ -259,7 +284,7 @@ function unduhMateriSebagaiWord(agendaItem) {
 
       <table class="ttd">
         <tr>
-          <td>Mengetahui,<br/>Wakasek Kurikulum<br/><br/><br/><br/><u>A. Rahman Setia Nugraha, S.Pd</u></td>
+          <td>Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/><u>Hj. Siti Muzdalifah, S.Pd.I</u></td>
           <td>Sukarame, ${esc(agendaItem.tanggal)}<br/>Guru Mata Pelajaran<br/><br/><br/><br/><u>${esc(agendaItem.guru)}</u></td>
         </tr>
       </table>
@@ -283,8 +308,7 @@ function unduhMateriSebagaiWord(agendaItem) {
 export function render(container) {
   const s = getState();
   const activeAccount = s.currentUser || s.user || { name: 'Guru', role: 'guru' };
-  const roleLower = String(activeAccount.role || 'guru').toLowerCase();
-  const isSupervisor = isAdmin() || roleLower === 'wakasek' || roleLower === 'kepsek';
+  const canViewAll = isAdminOrKepsek(activeAccount);
 
   const normalizedAcc = {
     ...activeAccount,
@@ -294,7 +318,7 @@ export function render(container) {
     ? JadwalData.findGuruByAccount(normalizedAcc)
     : null;
 
-  const statusJam = cekStatusJamMengajar(guruObj, isSupervisor, new Date());
+  const statusJam = cekStatusJamMengajar(guruObj, canViewAll, new Date());
   const daftarKelas = Array.isArray(JadwalData.DAFTAR_KELAS) && JadwalData.DAFTAR_KELAS.length > 0
     ? JadwalData.DAFTAR_KELAS
     : ['X OTO', 'X TKJ A', 'X TKJ B', 'X LPKC', 'X BD A', 'X BD B'];
@@ -302,7 +326,15 @@ export function render(container) {
   const activeSession = statusJam.sedangBerlangsung[0] || statusJam.semuaSesiHariIni[0] || null;
   let selectedKelas = activeSession ? activeSession.kelas : daftarKelas[0];
   const defaultMapel = activeSession ? activeSession.mapel : '';
-  const daftarAgenda = Array.isArray(s.agendaGuru) ? s.agendaGuru : [];
+
+  // Filter visibilitas Riwayat Agenda Mengajar:
+  // - Admin & Kepala Sekolah melihat semua riwayat agenda mengajar guru
+  // - Guru hanya melihat riwayat agenda mengajar yang diinput oleh akunnya sendiri
+  const allAgenda = Array.isArray(s.agendaGuru) ? s.agendaGuru : [];
+  const visibleAgenda = canViewAll
+    ? allAgenda
+    : allAgenda.filter((item) => isOwnAgendaRecord(item, activeAccount, guruObj));
+
   const formDisabledAttr = statusJam.bolehInput ? '' : 'disabled';
 
   container.innerHTML = `
@@ -327,7 +359,7 @@ export function render(container) {
 
         <div class="form-group">
           <label>Nama Guru</label>
-          <input type="text" name="guru" value="${guruObj ? guruObj.nama : activeAccount.name}" ${formDisabledAttr} required />
+          <input type="text" name="guru" value="${guruObj ? guruObj.nama : activeAccount.name}" readonly ${formDisabledAttr} required />
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -382,11 +414,16 @@ export function render(container) {
         </button>
       </form>
 
-      <!-- RIWAYAT AGENDA MENGAJAR & TOMBOL UNDUH WORD -->
+      <!-- RIWAYAT AGENDA MENGAJAR (PRIVAT PER GURU + ADMIN + KEPSEK) -->
       <div class="sub-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
-          <h3 style="font-size:1rem;">Riwayat Agenda Mengajar (${daftarAgenda.length})</h3>
-          <span class="badge-pill" id="badge-jml-siswa-kelas">${ambilSiswaKelas(selectedKelas).length} Siswa di ${selectedKelas}</span>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+          <h3 style="font-size:1rem;">Riwayat Agenda Mengajar (${visibleAgenda.length})</h3>
+          <div style="display:flex;align-items:center;gap:6px;">
+            ${canViewAll
+              ? '<span class="tag-emerald">👁️ Semua Agenda (Admin / Kepsek)</span>'
+              : '<span class="tag-amber">🔒 Khusus Agenda Anda, Admin &amp; Kepsek</span>'}
+            <span class="badge-pill" id="badge-jml-siswa-kelas">${ambilSiswaKelas(selectedKelas).length} Siswa di ${selectedKelas}</span>
+          </div>
         </div>
 
         <div style="overflow-x:auto;">
@@ -401,9 +438,9 @@ export function render(container) {
               </tr>
             </thead>
             <tbody>
-              ${daftarAgenda.length === 0
-                ? '<tr><td colspan="5" class="text-muted">Belum ada agenda mengajar tercatat.</td></tr>'
-                : daftarAgenda.map((a, idx) => `
+              ${visibleAgenda.length === 0
+                ? `<tr><td colspan="5" class="text-muted">Belum ada agenda mengajar tercatat untuk akun <strong>${guruObj ? guruObj.nama : activeAccount.name}</strong>.</td></tr>`
+                : visibleAgenda.map((a, idx) => `
                   <tr>
                     <td style="white-space:nowrap;">${a.tanggal || '-'}</td>
                     <td>
@@ -487,12 +524,12 @@ export function render(container) {
   // Tombol Unduh Word di setiap baris Riwayat Agenda Mengajar
   container.querySelectorAll('.btn-unduh-word').forEach((btn) => {
     btn.onclick = () => {
-      const item = daftarAgenda[Number(btn.dataset.aidx)];
+      const item = visibleAgenda[Number(btn.dataset.aidx)];
       if (item) unduhMateriSebagaiWord(item);
     };
   });
 
-  // Simpan Agenda Mengajar
+  // Simpan Agenda Mengajar (menyimpan nama guru & username akun penginput)
   const form = container.querySelector('#form-agenda');
   if (form) {
     form.onsubmit = (e) => {
@@ -507,7 +544,8 @@ export function render(container) {
         st.agendaGuru.unshift({
           id: Date.now(),
           tanggal: fd.get('tanggal'),
-          guru: fd.get('guru'),
+          guru: guruObj ? guruObj.nama : activeAccount.name,
+          guruUsername: activeAccount.username || '',
           kelas: fd.get('kelas'),
           mapel: fd.get('mapel'),
           materi: fd.get('materi'),
