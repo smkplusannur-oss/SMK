@@ -17,7 +17,15 @@ export function calcPresensiPct(s) {
   return total ? Math.round((hadir / total) * 100) : 100;
 }
 
-// Ambil siswa langsung dari state.dataSiswa (tab data_siswa Google Sheets)
+const STATUS_LABEL = {
+  H: 'Hadir',
+  S: 'Sakit',
+  I: 'Izin',
+  A: 'Alpa',
+  B: 'Bolos'
+};
+
+// Ambil daftar siswa per kelas dari state.dataSiswa (tab data_siswa Google Sheets)
 function ambilSiswaKelas(kelasKode) {
   const s = getState();
   const target = String(kelasKode || '').trim().toUpperCase();
@@ -29,14 +37,221 @@ function ambilSiswaKelas(kelasKode) {
       return k === target && st !== 'nonaktif' && st !== 'keluar';
     })
     .map((row, i) => ({
-      id: row.id || `SIS-${i + 1}`,
+      id: row.id || `SIS-${String(i + 1).padStart(3, '0')}`,
       kelas: row.kelas,
       nama: String(row.nama || '').trim(),
       jk: String(row.jk || 'L').trim().toUpperCase()
     }));
 }
 
-// Pencocokan jadwal aman (tetap jalan meski jadwal-data.js versi lama)
+// Parse detailSiswa baik dari array object maupun JSON string (dari sel Google Sheets)
+function parseDetailSiswa(record) {
+  if (Array.isArray(record?.detailSiswa) && record.detailSiswa.length > 0) {
+    return record.detailSiswa;
+  }
+  if (typeof record?.detailSiswaJson === 'string' && record.detailSiswaJson.trim().startsWith('[')) {
+    try {
+      const parsed = JSON.parse(record.detailSiswaJson);
+      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+    } catch {}
+  }
+
+  // Fallback untuk data presensi lama yang belum memiliki detailSiswaJson:
+  // Rekonstruksi dari daftar siswa kelas + catatan ketidakhadiran (detailAbsen)
+  const masterKelas = ambilSiswaKelas(record?.kelas);
+  const absenStr = String(record?.detailAbsen || '');
+  const statusByNama = new Map();
+  const regex = /([^,()]+)\s*\(([HSIAB])\)/g;
+  let m;
+  while ((m = regex.exec(absenStr)) !== null) {
+    statusByNama.set(m[1].trim().toLowerCase(), m[2].toUpperCase());
+  }
+
+  return masterKelas.map((sw) => ({
+    id: sw.id,
+    nama: sw.nama,
+    jk: sw.jk,
+    status: statusByNama.get(sw.nama.toLowerCase()) || 'H'
+  }));
+}
+
+// Generator file Excel (.xls HTML Table) agar langsung terbuka rapi dengan kolom terpisah di Microsoft Excel & WPS
+function downloadExcelTable(filename, titleInfo, headers, rows) {
+  const escapeHtml = (val) =>
+    String(val ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+
+  const html = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:x="urn:schemas-microsoft-com:office:excel"
+          xmlns="http://www.w3.org/TR/REC-html40">
+    <head>
+      <meta charset="UTF-8" />
+      <style>
+        table { border-collapse: collapse; font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+        th { background-color: #065f46; color: #ffffff; font-weight: bold; border: 1px solid #333; padding: 6px 10px; text-align: center; }
+        td { border: 1px solid #666; padding: 5px 8px; }
+        .num { text-align: center; }
+        .title { font-size: 13pt; font-weight: bold; border: none; padding: 4px 0; }
+        .sub { font-size: 10pt; color: #333; border: none; padding: 2px 0 8px 0; }
+      </style>
+    </head>
+    <body>
+      <table>
+        <tr><td class="title" colspan="${headers.length}">${escapeHtml(titleInfo.judul)}</td></tr>
+        <tr><td class="sub" colspan="${headers.length}">${escapeHtml(titleInfo.subjudul)}</td></tr>
+        <tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+        ${rows
+          .map(
+            (r) =>
+              `<tr>${r
+                .map((cell, idx) => `<td class="${typeof cell === 'number' || idx === 0 ? 'num' : ''}">${escapeHtml(cell)}</td>`)
+                .join('')}</tr>`
+          )
+          .join('')}
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', html], { type: 'application/vnd.ms-excel;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename.endsWith('.xls') ? filename : `${filename}.xls`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// Export 1: Per Tanggal Mengajar
+function exportPresensiPerTanggal(record) {
+  const details = parseDetailSiswa(record);
+  const headers = ['No', 'ID Siswa', 'Nama Siswa', 'L/P', 'Kode Status', 'Keterangan Kehadiran'];
+  const rows = details.map((d, idx) => [
+    idx + 1,
+    d.id || '-',
+    d.nama,
+    d.jk || '-',
+    d.status || 'H',
+    STATUS_LABEL[d.status] || 'Hadir'
+  ]);
+
+  const safeKelas = String(record.kelas || 'Kelas').replace(/\s+/g, '_');
+  const safeTgl = String(record.tanggal || 'Tanggal').replace(/[^0-9-]/g, '');
+  downloadExcelTable(
+    `Presensi_${safeKelas}_${safeTgl}.xls`,
+    {
+      judul: `DAFTAR HADIR SISWA — KELAS ${record.kelas} (${record.mapel || '-'})`,
+      subjudul: `Tanggal: ${record.tanggal} | Waktu: ${record.jam || '-'} | Guru: ${record.guru || '-'}`
+    },
+    headers,
+    rows
+  );
+}
+
+// Export 2: Rekap Bulanan Per Kelas (Akumulasi Hadir, Sakit, Izin, Alpa, Bolos per Siswa)
+function exportPresensiBulanan(kelasTarget, bulanIso, allRecords, guruNamaLabel) {
+  const matchedRecords = allRecords.filter((r) => {
+    const sameKelas = String(r.kelas || '').trim().toUpperCase() === String(kelasTarget || '').trim().toUpperCase();
+    const sameMonth = String(r.tanggal || '').startsWith(bulanIso);
+    return sameKelas && sameMonth;
+  });
+
+  if (matchedRecords.length === 0) {
+    alert(`Belum ada data presensi tersimpan untuk kelas ${kelasTarget} pada bulan ${bulanIso}.`);
+    return;
+  }
+
+  // Kumpulkan daftar siswa master kelas + siswa yang tercatat di pertemuan bulan tersebut
+  const siswaMap = new Map();
+  ambilSiswaKelas(kelasTarget).forEach((sw) => {
+    siswaMap.set(sw.nama.toLowerCase(), {
+      id: sw.id,
+      nama: sw.nama,
+      jk: sw.jk,
+      pertemuan: 0,
+      H: 0,
+      S: 0,
+      I: 0,
+      A: 0,
+      B: 0
+    });
+  });
+
+  matchedRecords.forEach((rec) => {
+    const details = parseDetailSiswa(rec);
+    details.forEach((d) => {
+      const key = String(d.nama || '').trim().toLowerCase();
+      if (!key) return;
+      if (!siswaMap.has(key)) {
+        siswaMap.set(key, {
+          id: d.id || '-',
+          nama: d.nama,
+          jk: d.jk || '-',
+          pertemuan: 0,
+          H: 0,
+          S: 0,
+          I: 0,
+          A: 0,
+          B: 0
+        });
+      }
+      const stat = siswaMap.get(key);
+      const st = String(d.status || 'H').toUpperCase();
+      stat.pertemuan += 1;
+      if (stat[st] !== undefined) stat[st] += 1;
+      else stat.H += 1;
+    });
+  });
+
+  const rekapList = Array.from(siswaMap.values());
+  const headers = [
+    'No',
+    'ID Siswa',
+    'Nama Siswa',
+    'L/P',
+    'Total Pertemuan',
+    'Hadir (H)',
+    'Sakit (S)',
+    'Izin (I)',
+    'Alpa (A)',
+    'Bolos (B)',
+    'Persentase Hadir'
+  ];
+
+  const rows = rekapList.map((item, idx) => {
+    const pct = item.pertemuan > 0 ? `${Math.round((item.H / item.pertemuan) * 100)}%` : '0%';
+    return [
+      idx + 1,
+      item.id,
+      item.nama,
+      item.jk,
+      item.pertemuan,
+      item.H,
+      item.S,
+      item.I,
+      item.A,
+      item.B,
+      pct
+    ];
+  });
+
+  const safeKelas = String(kelasTarget || 'Kelas').replace(/\s+/g, '_');
+  downloadExcelTable(
+    `Rekap_Presensi_Bulanan_${safeKelas}_${bulanIso}.xls`,
+    {
+      judul: `REKAPITULASI PRESENSI BULANAN SISWA — KELAS ${kelasTarget}`,
+      subjudul: `Periode Bulan: ${bulanIso} | Total Pertemuan Tercatat: ${matchedRecords.length}x | Dicetak oleh: ${guruNamaLabel}`
+    },
+    headers,
+    rows
+  );
+}
+
 function cekJadwalAktif(guruObj, now = new Date()) {
   if (typeof JadwalData.getJadwalGuruAktifSekarang === 'function') {
     return JadwalData.getJadwalGuruAktifSekarang(guruObj, now);
@@ -104,18 +319,31 @@ export function render(container) {
   }
 
   let selectedIdx = 0;
+  let expandedRecordId = null;
 
   function renderView() {
+    const currentState = getState();
+    const allPresensi = Array.isArray(currentState.presensiSiswa) ? currentState.presensiSiswa : [];
     const activeSession = availableSessions[selectedIdx] || null;
     const kelasNama = activeSession ? activeSession.kelas : '';
     const daftarSiswa = kelasNama ? ambilSiswaKelas(kelasNama) : [];
     const todayIso = new Date().toISOString().slice(0, 10);
+    const defaultMonthIso = todayIso.slice(0, 7);
+
+    // Pilihan kelas untuk export bulanan (menggabungkan kelas dari jadwal guru & riwayat tersimpan)
+    const kelasOptionsSet = new Set([
+      ...availableSessions.map((x) => x.kelas),
+      ...allPresensi.map((x) => x.kelas).filter(Boolean),
+      ...daftarKelas
+    ]);
+    const kelasOptions = Array.from(kelasOptionsSet);
 
     const statusMap = {};
     daftarSiswa.forEach((_, idx) => { statusMap[idx] = 'H'; });
 
     container.innerHTML = `
       <div class="module-grid-2">
+        <!-- KOLOM KIRI: FORM INPUT PRESENSI -->
         <div class="sub-card">
           <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
             <div>
@@ -168,7 +396,7 @@ export function render(container) {
 
                 ${daftarSiswa.length === 0 ? `
                   <p class="text-muted" style="font-size:0.82rem;">
-                    Data siswa kelas <strong>${kelasNama}</strong> belum terbaca dari Google Sheets (total terbaca: ${(s.dataSiswa || []).length} siswa). Pastikan tab <code>data_siswa</code> di Sheets sudah diisi &amp; Apps Script sudah di-deploy ulang.
+                    Data siswa kelas <strong>${kelasNama}</strong> belum terbaca dari Google Sheets. Pastikan tab <code>data_siswa</code> sudah terisi.
                   </p>
                 ` : `
                   <div style="max-height:360px;overflow-y:auto;padding-right:4px;">
@@ -205,27 +433,109 @@ export function render(container) {
           `}
         </div>
 
+        <!-- KOLOM KANAN: EXPORT BULANAN & REKAP TERSIMPAN PER NAMA SISWA -->
         <div class="sub-card">
-          <h3 style="margin-bottom:10px;font-size:1rem;">📊 Rekap Presensi Kelas Tersimpan (${(s.presensiSiswa || []).length})</h3>
-          <table class="data-table">
-            <thead>
-              <tr><th>Tanggal &amp; Jam</th><th>Kelas &amp; Mapel</th><th>Guru</th><th>H / Total</th><th>Ketidakhadiran</th></tr>
-            </thead>
-            <tbody>
-              ${(s.presensiSiswa || []).length === 0
-                ? '<tr><td colspan="5" class="text-muted">Belum ada catatan presensi siswa tersimpan.</td></tr>'
-                : s.presensiSiswa.map((p) => {
-                    const pct = p.total ? Math.round((p.hadir / p.total) * 100) : 100;
-                    return `<tr>
-                      <td><strong>${p.tanggal}</strong><div class="text-muted" style="font-size:0.74rem;">${p.jam || '-'}</div></td>
-                      <td><span class="tag-emerald">${p.kelas}</span><div style="font-size:0.78rem;margin-top:2px;">${p.mapel || '-'}</div></td>
-                      <td style="font-size:0.8rem;">${p.guru || '-'}</td>
-                      <td><strong>${p.hadir}/${p.total}</strong> (${pct}%)</td>
-                      <td style="font-size:0.78rem;">${p.detailAbsen || 'Nihil (Hadir Semua)'}</td>
-                    </tr>`;
-                  }).join('')}
-            </tbody>
-          </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3 style="font-size:1rem;">📊 Rekap Presensi Kelas Tersimpan (${allPresensi.length})</h3>
+          </div>
+
+          <!-- PANEL EXPORT REKAP BULANAN -->
+          <div class="sub-card" style="padding:10px;margin-bottom:12px;background:rgba(16,185,129,0.08);border-color:rgba(16,185,129,0.35);">
+            <strong style="font-size:0.86rem;color:#34d399;">📥 Export Rekap Kehadiran Siswa Per Bulan (Excel)</strong>
+            <p class="text-muted" style="font-size:0.76rem;margin:4px 0 8px 0;">
+              Otomatis menghitung akumulasi <strong>Hadir, Sakit, Izin, Alpa, Bolos</strong> setiap siswa dalam 1 bulan.
+            </p>
+            <div style="display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;">
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.74rem;">Pilih Kelas</label>
+                <select id="export-bulan-kelas" style="padding:6px 8px;">
+                  ${kelasOptions.map((k) => `<option value="${k}" ${k === kelasNama ? 'selected' : ''}>${k}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label style="font-size:0.74rem;">Bulan</label>
+                <input type="month" id="export-bulan-periode" value="${defaultMonthIso}" style="padding:5px 8px;" />
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-export-bulanan" style="height:34px;">
+                📊 Export Bulanan
+              </button>
+            </div>
+          </div>
+
+          <!-- TABEL REKAP PERTEMUAN & RINCIAN NAMA SISWA -->
+          <div style="overflow-x:auto;">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Tanggal &amp; Jam</th>
+                  <th>Kelas &amp; Mapel</th>
+                  <th>H / Total</th>
+                  <th>Daftar Nama &amp; Status Siswa</th>
+                  <th>Export</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${allPresensi.length === 0
+                  ? '<tr><td colspan="5" class="text-muted">Belum ada catatan presensi siswa tersimpan.</td></tr>'
+                  : allPresensi.map((p, rIdx) => {
+                      const pct = p.total ? Math.round((p.hadir / p.total) * 100) : 100;
+                      const detailList = parseDetailSiswa(p);
+                      const recKey = String(p.id ?? rIdx);
+                      const isExpanded = expandedRecordId === recKey;
+
+                      return `
+                        <tr>
+                          <td>
+                            <strong>${p.tanggal}</strong>
+                            <div class="text-muted" style="font-size:0.74rem;">${p.jam || '-'}</div>
+                            <div class="text-muted" style="font-size:0.72rem;">${p.guru || '-'}</div>
+                          </td>
+                          <td>
+                            <span class="tag-emerald">${p.kelas}</span>
+                            <div style="font-size:0.78rem;margin-top:3px;">${p.mapel || '-'}</div>
+                          </td>
+                          <td><strong>${p.hadir}/${p.total}</strong><br/><small class="text-muted">(${pct}%)</small></td>
+                          <td style="font-size:0.78rem;max-width:260px;">
+                            <div style="margin-bottom:4px;">
+                              <strong>Ketidakhadiran:</strong> ${p.detailAbsen || 'Hadir Semua'}
+                            </div>
+                            <button type="button" class="btn btn-outline btn-sm btn-toggle-detail-siswa" data-reckey="${recKey}" style="padding:2px 8px;font-size:0.72rem;">
+                              ${isExpanded ? '▲ Tutup Daftar Nama' : `👁️ Lihat ${detailList.length} Nama Siswa`}
+                            </button>
+                          </td>
+                          <td>
+                            <button type="button" class="btn btn-outline btn-sm btn-export-tanggal" data-ridx="${rIdx}" title="Download Excel Pertanggal Mengajar" style="padding:4px 8px;font-size:0.74rem;white-space:nowrap;">
+                              📥 Pertanggal
+                            </button>
+                          </td>
+                        </tr>
+                        ${isExpanded ? `
+                          <tr>
+                            <td colspan="5" style="background:rgba(15,23,42,0.55);padding:10px;">
+                              <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+                                <strong style="font-size:0.8rem;color:#34d399;">Daftar Kehadiran Lengkap — ${p.kelas} (${p.tanggal})</strong>
+                                <small class="text-muted">${detailList.length} Siswa</small>
+                              </div>
+                              <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;max-height:220px;overflow-y:auto;">
+                                ${detailList.map((sw, i) => {
+                                  const st = String(sw.status || 'H').toUpperCase();
+                                  const badgeColor = st === 'H' ? '#34d399' : st === 'S' ? '#fbbf24' : st === 'I' ? '#38bdf8' : '#fb7185';
+                                  return `
+                                    <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 8px;border-radius:6px;background:rgba(255,255,255,0.04);font-size:0.76rem;">
+                                      <span>${i + 1}. <strong>${sw.nama}</strong></span>
+                                      <span style="color:${badgeColor};font-weight:700;">${STATUS_LABEL[st] || st}</span>
+                                    </div>
+                                  `;
+                                }).join('')}
+                              </div>
+                            </td>
+                          </tr>
+                        ` : ''}
+                      `;
+                    }).join('')}
+              </tbody>
+            </table>
+          </div>
         </div>
       </div>
     `;
@@ -265,6 +575,34 @@ export function render(container) {
       };
     }
 
+    // Event tombol Lihat/Tutup Daftar Nama Siswa di tabel riwayat
+    container.querySelectorAll('.btn-toggle-detail-siswa').forEach((btn) => {
+      btn.onclick = () => {
+        const key = btn.dataset.reckey;
+        expandedRecordId = expandedRecordId === key ? null : key;
+        renderView();
+      };
+    });
+
+    // Event tombol Export Pertanggal Mengajar
+    container.querySelectorAll('.btn-export-tanggal').forEach((btn) => {
+      btn.onclick = () => {
+        const rec = allPresensi[Number(btn.dataset.ridx)];
+        if (rec) exportPresensiPerTanggal(rec);
+      };
+    });
+
+    // Event tombol Export Bulanan
+    const btnExportBulanan = container.querySelector('#btn-export-bulanan');
+    if (btnExportBulanan) {
+      btnExportBulanan.onclick = () => {
+        const kls = container.querySelector('#export-bulan-kelas')?.value || kelasNama;
+        const bln = container.querySelector('#export-bulan-periode')?.value || defaultMonthIso;
+        exportPresensiBulanan(kls, bln, allPresensi, guruObj ? guruObj.nama : activeAccount.name);
+      };
+    }
+
+    // Simpan presensi + rincian nama setiap siswa ke Google Sheets
     const form = container.querySelector('#form-presensi-jadwal');
     if (form) {
       form.onsubmit = (e) => {
@@ -273,8 +611,16 @@ export function render(container) {
         const tanggal = String(fd.get('tanggal') || todayIso);
         let hadirCount = 0;
         const absenNotes = [];
+        const detailSiswaArr = [];
+
         daftarSiswa.forEach((siswa, idx) => {
           const st = statusMap[idx] || 'H';
+          detailSiswaArr.push({
+            id: siswa.id,
+            nama: siswa.nama,
+            jk: siswa.jk,
+            status: st
+          });
           if (st === 'H') hadirCount += 1;
           else absenNotes.push(`${siswa.nama} (${st})`);
         });
@@ -290,7 +636,9 @@ export function render(container) {
             guru: guruObj ? guruObj.nama : activeAccount.name,
             total: daftarSiswa.length,
             hadir: hadirCount,
-            detailAbsen: absenNotes.length > 0 ? absenNotes.join(', ') : 'Hadir Semua'
+            detailAbsen: absenNotes.length > 0 ? absenNotes.join(', ') : 'Hadir Semua',
+            detailSiswaJson: JSON.stringify(detailSiswaArr),
+            detailSiswa: detailSiswaArr
           });
         }, `Presensi kelas ${kelasNama} (${hadirCount}/${daftarSiswa.length} hadir) tersimpan`);
         renderView();
