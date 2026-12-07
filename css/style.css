@@ -1467,3 +1467,85 @@ input, select, textarea {
     backdrop-filter: blur(14px) !important;
   }
 }
+/* ==========================================================================
+   NAVIGASI SAMPING (SIDEBAR DRAWER BUKA/TUTUP) DI HP — HAPUS BAR BAWAH
+   ========================================================================== */
+@media (max-width: 768px) {
+  /* 1. Sembunyikan total navigasi bawah agar tidak menutupi layar */
+  .mobile-bottom-nav,
+  .bottom-nav,
+  nav.bottom-nav,
+  #mobile-bottom-nav {
+    display: none !important;
+  }
+
+  /* 2. Kembalikan padding bawah halaman normal karena bar bawah sudah hilang */
+  .main-content,
+  .app-main,
+  .content-area,
+  main {
+    padding-bottom: 24px !important;
+  }
+
+  /* 3. Tombol Buka Menu (☰) di pojok kiri atas */
+  #btn-mobile-drawer-toggle {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(52, 211, 153, 0.45);
+    background: rgba(16, 185, 129, 0.16);
+    color: #ecfdf5;
+    font-size: 0.9rem;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+
+  /* 4. Latar gelap (backdrop) saat menu samping dibuka */
+  #mobile-drawer-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(2, 6, 23, 0.72);
+    backdrop-filter: blur(4px);
+    z-index: 9998;
+  }
+  #mobile-drawer-backdrop.open {
+    display: block;
+  }
+
+  /* 5. Panel Navigasi Samping (Slide-in dari kiri, bisa buka & tutup) */
+  aside,
+  .sidebar,
+  #app-sidebar {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    bottom: 0 !important;
+    width: 270px !important;
+    max-width: 82vw !important;
+    height: 100vh !important;
+    z-index: 9999 !important;
+    transform: translateX(-105%) !important;
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    overflow-y: auto !important;
+    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.65) !important;
+  }
+
+  aside.mobile-drawer-open,
+  .sidebar.mobile-drawer-open,
+  #app-sidebar.mobile-drawer-open {
+    transform: translateX(0) !important;
+  }
+}
+
+/* Di layar laptop/desktop, tombol drawer HP disembunyikan */
+@media (min-width: 769px) {
+  #btn-mobile-drawer-toggle,
+  #mobile-drawer-backdrop {
+    display: none !important;
+  }
+}
