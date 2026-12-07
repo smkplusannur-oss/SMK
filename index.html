@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=22" />
+  <link rel="stylesheet" href="css/style.css?v=24" />
 </head>
 <body>
   <!-- Ambient Background & Watermark Logo Transparan -->
@@ -104,10 +104,18 @@
     </div>
   </section>
 
+  <!-- BACKDROP MENU SAMPING HP -->
+  <div id="mobile-drawer-backdrop"></div>
+
   <!-- MAIN APPLICATION SHELL -->
   <div class="app-shell">
-    <!-- LEFT SIDEBAR -->
+    <!-- LEFT SIDEBAR (BISA BUKA/TUTUP DI HP) -->
     <aside class="left-sidebar glass-panel" id="bottom-dock">
+      <div id="mobile-drawer-close-header" style="display:flex;justify-content:space-between;align-items:center;padding:4px 4px 10px 4px;border-bottom:1px solid rgba(52,211,153,0.28);">
+        <strong style="font-size:0.86rem;color:#34d399;">🧭 Menu Navigasi</strong>
+        <button type="button" id="btn-mobile-drawer-close" style="padding:5px 11px;border-radius:8px;border:1px solid rgba(251,113,133,0.5);background:rgba(244,63,94,0.22);color:#ffe4e6;font-size:0.8rem;font-weight:700;cursor:pointer;">✕ Tutup</button>
+      </div>
+
       <div class="sidebar-brand" id="brand-home" title="Kembali ke Dashboard">
         <div class="header-logo" id="header-logo"></div>
         <div class="brand-text">
@@ -195,6 +203,8 @@
     <!-- RIGHT WORKSPACE AREA -->
     <div class="workspace-column">
       <header class="top-header glass-panel">
+        <button type="button" id="btn-mobile-drawer-toggle" title="Buka Menu Navigasi">☰ Menu</button>
+
         <div class="mobile-brand-inline" id="mobile-brand-btn" onclick="document.getElementById('brand-home').click()">
           <span class="badge-pill">SUKARAME</span>
           <strong>SMK PLUS AN-NUUR</strong>
@@ -404,48 +414,34 @@
       }, true);
     })();
   </script>
+
   <script>
-  (function initMobileSideDrawer() {
-    function setupDrawer() {
-      const sidebar = document.querySelector('aside, .sidebar, #app-sidebar');
-      const header = document.querySelector('.top-header, .topbar, header');
-      if (!sidebar || !header) return;
+    (function () {
+      const sidebar = document.getElementById('bottom-dock');
+      const backdrop = document.getElementById('mobile-drawer-backdrop');
+      const toggleBtn = document.getElementById('btn-mobile-drawer-toggle');
+      const closeBtn = document.getElementById('btn-mobile-drawer-close');
+      const appShell = document.querySelector('.app-shell');
+      if (!sidebar || !backdrop || !toggleBtn) return;
 
-      // Buat backdrop gelap untuk menutup menu saat area luar diketuk
-      let backdrop = document.getElementById('mobile-drawer-backdrop');
-      if (!backdrop) {
-        backdrop = document.createElement('div');
-        backdrop.id = 'mobile-drawer-backdrop';
-        document.body.appendChild(backdrop);
-      }
-
-      // Buat tombol buka menu (☰ Menu) di pojok kiri atas header
-      let toggleBtn = document.getElementById('btn-mobile-drawer-toggle');
-      if (!toggleBtn) {
-        toggleBtn = document.createElement('button');
-        toggleBtn.id = 'btn-mobile-drawer-toggle';
-        toggleBtn.type = 'button';
-        toggleBtn.innerHTML = '☰ Menu';
-        header.insertBefore(toggleBtn, header.firstChild);
-      }
-
-      // Tambahkan tombol tutup (✕ Tutup) di bagian paling atas dalam sidebar
-      if (!document.getElementById('btn-mobile-drawer-close')) {
-        const closeWrap = document.createElement('div');
-        closeWrap.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:10px 12px;margin-bottom:8px;border-bottom:1px solid rgba(148,163,184,0.2);';
-        closeWrap.innerHTML = `
-          <strong style="font-size:0.86rem;color:#34d399;">🧭 Navigasi Portal</strong>
-          <button type="button" id="btn-mobile-drawer-close" style="padding:4px 10px;border-radius:8px;border:1px solid rgba(251,113,133,0.45);background:rgba(244,63,94,0.16);color:#fecdd3;font-size:0.8rem;font-weight:700;cursor:pointer;">✕ Tutup</button>
-        `;
-        // Hanya muncul di layar HP
+      function syncSidebarPlacement() {
         if (window.innerWidth <= 768) {
-          sidebar.insertBefore(closeWrap, sidebar.firstChild);
+          if (sidebar.parentElement !== document.body) {
+            document.body.appendChild(sidebar);
+          }
+        } else {
+          sidebar.classList.remove('mobile-drawer-open');
+          backdrop.classList.remove('open');
+          if (appShell && sidebar.parentElement !== appShell) {
+            appShell.insertBefore(sidebar, appShell.firstChild);
+          }
         }
       }
 
       function openDrawer() {
-        sidebar.classList.add('mobile-drawer-open');
+        syncSidebarPlacement();
         backdrop.classList.add('open');
+        sidebar.classList.add('mobile-drawer-open');
       }
 
       function closeDrawer() {
@@ -453,32 +449,26 @@
         backdrop.classList.remove('open');
       }
 
-      toggleBtn.onclick = () => {
+      toggleBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
         if (sidebar.classList.contains('mobile-drawer-open')) closeDrawer();
         else openDrawer();
-      };
-      backdrop.onclick = closeDrawer;
+      });
 
-      const closeBtn = document.getElementById('btn-mobile-drawer-close');
-      if (closeBtn) closeBtn.onclick = closeDrawer;
+      backdrop.addEventListener('click', closeDrawer);
+      if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
 
-      // Otomatis tutup drawer begitu salah satu menu/modul diklik di HP
       sidebar.addEventListener('click', (e) => {
-        if (window.innerWidth <= 768 && e.target.closest('button, a, [data-route], [data-module]')) {
-          if (!e.target.closest('#btn-mobile-drawer-close')) {
-            setTimeout(closeDrawer, 120);
-          }
+        if (window.innerWidth <= 768 && e.target.closest('.dock-item, .sidebar-brand, .sidebar-user-card')) {
+          setTimeout(closeDrawer, 90);
         }
       });
-    }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', setupDrawer);
-    } else {
-      setupDrawer();
-    }
-  })();
-</script>
+      window.addEventListener('resize', syncSidebarPlacement);
+      syncSidebarPlacement();
+    })();
+  </script>
+
   <script type="module" src="js/app.js?v=20"></script>
 </body>
 </html>

@@ -117,7 +117,7 @@ html, body {
   flex-direction: column;
 }
 
-/* LEFT SIDEBAR */
+/* LEFT SIDEBAR (DESKTOP) */
 .left-sidebar {
   position: fixed;
   top: 16px;
@@ -1181,7 +1181,7 @@ input, select, textarea {
 }
 
 /* =========================================================
-   RESPONSIVE TABLET & SMARTPHONE
+   RESPONSIVE TABLET & SMARTPHONE (SIDEBAR DRAWER BUKA/TUTUP)
    ========================================================= */
 @media (max-width: 1180px) {
   .hero-grid, .module-grid-2 { grid-template-columns: 1fr; }
@@ -1208,51 +1208,129 @@ input, select, textarea {
   }
 }
 
+/* Sembunyikan elemen khusus drawer HP saat di layar Desktop */
+@media (min-width: 769px) {
+  #btn-mobile-drawer-toggle,
+  #mobile-drawer-backdrop,
+  #mobile-drawer-close-header {
+    display: none !important;
+  }
+}
+
+/* Tampilan HP (<= 768px): Navigasi Samping Bisa Buka/Tutup, Tanpa Bar Bawah */
 @media (max-width: 768px) {
-  .app-shell {
-    padding: 10px 12px 76px;
+  html, body {
+    font-size: 14px !important;
+    overflow-x: hidden !important;
+    width: 100% !important;
   }
 
-  .left-sidebar {
-    top: auto;
-    bottom: 8px;
-    left: 10px;
-    right: 10px;
-    width: auto;
-    flex-direction: row;
+  /* 1. Shell utama layar penuh tanpa padding kiri/bawah yang sempit */
+  .app-shell {
+    padding: 10px 12px 24px 12px !important;
+    width: 100% !important;
+    max-width: 100vw !important;
+  }
+
+  /* 2. Tombol Buka Menu (☰) di pojok kiri atas header */
+  #btn-mobile-drawer-toggle {
+    display: inline-flex !important;
     align-items: center;
-    padding: 6px 8px;
+    justify-content: center;
     gap: 6px;
-    border-radius: 14px;
-    overflow-x: auto;
-    overflow-y: hidden;
-  }
-  .sidebar-brand,
-  .sidebar-label,
-  .sidebar-user-card {
-    display: none;
-  }
-  .sidebar-group,
-  .sidebar-footer,
-  .sidebar-footer-actions {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 5px;
-    margin: 0;
-    padding: 0;
-    border: none;
-  }
-  .dock-item {
-    width: auto;
-    padding: 6px 10px;
-    font-size: 0.74rem;
+    padding: 7px 12px;
+    border-radius: 10px;
+    border: 1px solid rgba(52, 211, 153, 0.5);
+    background: rgba(16, 185, 129, 0.22);
+    color: #ecfdf5;
+    font-size: 0.86rem;
+    font-weight: 700;
+    cursor: pointer;
     flex-shrink: 0;
   }
 
+  /* 3. Latar gelap di bawah panel menu saat drawer dibuka */
+  #mobile-drawer-backdrop {
+    display: none !important;
+    position: fixed !important;
+    inset: 0 !important;
+    background: rgba(2, 6, 23, 0.74) !important;
+    z-index: 9990 !important;
+  }
+  #mobile-drawer-backdrop.open {
+    display: block !important;
+  }
+
+  /* 4. Panel Sidebar Samping (Slide dari kiri, vertikal utuh, bisa buka & tutup) */
+  .left-sidebar,
+  #bottom-dock {
+    position: fixed !important;
+    top: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: auto !important;
+    width: 276px !important;
+    max-width: 84vw !important;
+    height: 100dvh !important;
+    border-radius: 0 20px 20px 0 !important;
+    background: linear-gradient(180deg, #07291e 0%, #041812 100%) !important;
+    border-right: 1px solid rgba(52, 211, 153, 0.35) !important;
+    padding: 14px 12px 24px 12px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 12px !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    z-index: 9999 !important;
+    transform: translateX(-110%) !important;
+    transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    box-shadow: 14px 0 38px rgba(0, 0, 0, 0.85) !important;
+  }
+
+  .left-sidebar.mobile-drawer-open,
+  #bottom-dock.mobile-drawer-open {
+    transform: translateX(0) !important;
+  }
+
+  /* Pastikan semua isi menu vertikal di dalam drawer tampil penuh */
+  .left-sidebar .sidebar-brand,
+  .left-sidebar .sidebar-label,
+  .left-sidebar .sidebar-user-card {
+    display: flex !important;
+  }
+  .left-sidebar .sidebar-label {
+    display: block !important;
+  }
+  .left-sidebar .sidebar-group,
+  .left-sidebar .sidebar-footer {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 4px !important;
+  }
+  .left-sidebar .sidebar-footer {
+    margin-top: auto !important;
+    padding-top: 12px !important;
+    border-top: 1px solid var(--glass-border) !important;
+    gap: 8px !important;
+  }
+  .left-sidebar .sidebar-footer-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 6px !important;
+  }
+  .left-sidebar .dock-item {
+    width: 100% !important;
+    padding: 9px 12px !important;
+    font-size: 0.82rem !important;
+  }
+
+  /* 5. Header & Judul Halaman HP */
   .mobile-brand-inline {
-    display: flex;
+    display: flex !important;
     min-width: 0;
+    flex: 1;
   }
   .mobile-brand-inline strong {
     white-space: nowrap;
@@ -1265,36 +1343,56 @@ input, select, textarea {
     display: none !important;
   }
   .top-header {
-    padding: 8px 12px;
+    padding: 8px 10px !important;
+    gap: 8px !important;
   }
   .icon-btn {
-    width: 31px;
-    height: 31px;
+    width: 31px !important;
+    height: 31px !important;
   }
 
   .page-heading {
-    font-size: 1.25rem;
+    font-size: 1.25rem !important;
+  }
+  .workspace-quick-pills {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    width: 100% !important;
+  }
+  .workspace-quick-pills .btn {
+    padding: 9px 8px !important;
+    font-size: 0.78rem !important;
+    text-align: center !important;
+    white-space: normal !important;
+  }
+
+  /* 6. Kartu & Grid Konten Utama HP */
+  .hero-grid,
+  .module-grid-2 {
+    grid-template-columns: 1fr !important;
+    gap: 12px !important;
   }
   .hero-carousel,
   .status-widget,
   .shortcut-section,
   .module-container {
-    padding: 14px;
+    padding: 14px 12px !important;
   }
   .carousel-body h2 {
-    font-size: 1.05rem;
+    font-size: 1.08rem !important;
   }
   .live-clock {
-    font-size: 1.45rem;
+    font-size: 1.5rem !important;
   }
   .agenda-box {
     flex-direction: column;
     align-items: flex-start;
   }
 
+  /* Grid 12 Modul di Menu Utama */
   .shortcut-grid {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 9px;
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 9px !important;
   }
   .shortcut-card {
     flex-direction: column;
@@ -1316,236 +1414,22 @@ input, select, textarea {
     line-height: 1.25;
   }
 
-  .notif-popover,
-  #watermark-popover {
-    position: fixed;
-    top: 62px;
-    left: 12px;
-    right: 12px;
-    width: auto;
-    max-width: none;
-  }
-}
-/* ==========================================================================
-   MOBILE RESPONSIVE OVERRIDE (LAYAR HP <= 768PX TANPA MODE SITUS DESKTOP)
-   Memastikan seluruh tampilan jelas, lega, dan tidak tertutup bottom bar
-   ========================================================================== */
-@media (max-width: 768px) {
-  html, body {
-    font-size: 14px !important;
-    overflow-x: hidden !important;
-    width: 100% !important;
-  }
-
-  /* 1. Beri ruang bawah cukup agar konten terbawah tidak tertutup Bottom Nav Bar */
-  .main-content,
-  .app-main,
-  .content-area,
-  main {
-    width: 100% !important;
-    max-width: 100vw !important;
-    margin-left: 0 !important;
-    padding: 12px 12px 115px 12px !important;
-    box-sizing: border-box !important;
-  }
-
-  /* 2. Header atas rapi & tidak berdesakan di layar HP */
-  .top-header,
-  .topbar,
-  header {
-    padding: 10px 12px !important;
-    gap: 8px !important;
-    flex-wrap: wrap !important;
-  }
-
-  /* 3. Tombol aksi cepat Dashboard Portal (Jadwal Mengajar & Menu Utama) */
-  .hero-actions,
-  .dashboard-quick-actions {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 8px !important;
-    width: 100% !important;
-  }
-
-  .hero-actions .btn,
-  .dashboard-quick-actions .btn {
-    padding: 10px 8px !important;
-    font-size: 0.82rem !important;
-    line-height: 1.3 !important;
-    text-align: center !important;
-    white-space: normal !important;
-    justify-content: center !important;
-  }
-
-  /* 4. Semua grid 2 kolom / 3 kolom / 4 kolom otomatis menyesuaikan lebar HP */
-  .module-grid-2,
-  .module-grid-3,
-  .dashboard-grid,
-  .stats-grid,
-  .cards-grid {
-    display: grid !important;
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-    width: 100% !important;
-  }
-
-  /* Kartu ringkasan 3 kotak kecil di Dashboard tetap rapi 3 kolom sejajar */
-  .rekap-mini-grid,
-  .mini-stats-3 {
-    display: grid !important;
-    grid-template-columns: repeat(3, 1fr) !important;
-    gap: 8px !important;
-  }
-
-  /* 5. Grid 12 Modul di Menu Utama: tampil 2 kolom besar & jelas di HP */
-  .modules-grid,
-  .menu-grid,
-  .module-launcher-grid {
-    display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 10px !important;
-    width: 100% !important;
-  }
-
-  .module-card,
-  .menu-card {
-    padding: 14px 10px !important;
-    min-height: auto !important;
-  }
-
-  /* 6. Sub-card & Form Input nyaman disentuh jari */
-  .sub-card,
-  .card,
-  .glass-card {
-    padding: 14px 12px !important;
-    border-radius: 14px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-
   input[type="text"],
   input[type="date"],
   input[type="month"],
-  input[type="time"],
-  input[type="number"],
   input[type="password"],
   select,
   textarea {
-    width: 100% !important;
-    max-width: 100% !important;
-    font-size: 16px !important; /* Mencegah auto-zoom Safari/Chrome HP saat mengetik */
-    padding: 10px 12px !important;
-    box-sizing: border-box !important;
+    font-size: 16px !important;
   }
 
-  /* 7. Semua tabel data bisa digeser halus tanpa merusak lebar halaman */
-  .data-table {
-    display: block !important;
-    width: 100% !important;
-    overflow-x: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    font-size: 0.8rem !important;
-  }
-
-  .data-table th,
-  .data-table td {
-    padding: 8px 10px !important;
-    vertical-align: top !important;
-  }
-
-  /* 8. Bottom Navigation Bar mengambang rapi & tidak menutupi teks */
-  .mobile-bottom-nav,
-  .bottom-nav {
+  .notif-popover,
+  #watermark-popover {
     position: fixed !important;
-    bottom: 10px !important;
-    left: 10px !important;
-    right: 10px !important;
-    z-index: 999 !important;
-    padding: 8px 10px !important;
-    border-radius: 16px !important;
-    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
-    backdrop-filter: blur(14px) !important;
-  }
-}
-/* ==========================================================================
-   NAVIGASI SAMPING (SIDEBAR DRAWER BUKA/TUTUP) DI HP — HAPUS BAR BAWAH
-   ========================================================================== */
-@media (max-width: 768px) {
-  /* 1. Sembunyikan total navigasi bawah agar tidak menutupi layar */
-  .mobile-bottom-nav,
-  .bottom-nav,
-  nav.bottom-nav,
-  #mobile-bottom-nav {
-    display: none !important;
-  }
-
-  /* 2. Kembalikan padding bawah halaman normal karena bar bawah sudah hilang */
-  .main-content,
-  .app-main,
-  .content-area,
-  main {
-    padding-bottom: 24px !important;
-  }
-
-  /* 3. Tombol Buka Menu (☰) di pojok kiri atas */
-  #btn-mobile-drawer-toggle {
-    display: inline-flex !important;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-    padding: 8px 12px;
-    border-radius: 10px;
-    border: 1px solid rgba(52, 211, 153, 0.45);
-    background: rgba(16, 185, 129, 0.16);
-    color: #ecfdf5;
-    font-size: 0.9rem;
-    font-weight: 700;
-    cursor: pointer;
-    flex-shrink: 0;
-  }
-
-  /* 4. Latar gelap (backdrop) saat menu samping dibuka */
-  #mobile-drawer-backdrop {
-    display: none;
-    position: fixed;
-    inset: 0;
-    background: rgba(2, 6, 23, 0.72);
-    backdrop-filter: blur(4px);
-    z-index: 9998;
-  }
-  #mobile-drawer-backdrop.open {
-    display: block;
-  }
-
-  /* 5. Panel Navigasi Samping (Slide-in dari kiri, bisa buka & tutup) */
-  aside,
-  .sidebar,
-  #app-sidebar {
-    position: fixed !important;
-    top: 0 !important;
-    left: 0 !important;
-    bottom: 0 !important;
-    width: 270px !important;
-    max-width: 82vw !important;
-    height: 100vh !important;
-    z-index: 9999 !important;
-    transform: translateX(-105%) !important;
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1) !important;
-    overflow-y: auto !important;
-    box-shadow: 12px 0 32px rgba(0, 0, 0, 0.65) !important;
-  }
-
-  aside.mobile-drawer-open,
-  .sidebar.mobile-drawer-open,
-  #app-sidebar.mobile-drawer-open {
-    transform: translateX(0) !important;
-  }
-}
-
-/* Di layar laptop/desktop, tombol drawer HP disembunyikan */
-@media (min-width: 769px) {
-  #btn-mobile-drawer-toggle,
-  #mobile-drawer-backdrop {
-    display: none !important;
+    top: 62px !important;
+    left: 12px !important;
+    right: 12px !important;
+    width: auto !important;
+    max-width: none !important;
   }
 }
