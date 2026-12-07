@@ -207,7 +207,7 @@ export function render(container) {
           <div class="sub-card" style="margin-bottom:12px;border-color:rgba(251,191,36,0.45);background:rgba(245,158,11,0.10);">
             <strong style="color:var(--accent-secondary);font-size:0.84rem;">⛔ Akses Pengisian Terbatas</strong>
             <p class="text-muted" style="font-size:0.8rem;margin-top:4px;line-height:1.45;">
-              Pengisian notulensi &amp; keputusan rapat hanya dapat dilakukan oleh <strong>Kepala Sekolah</strong>, <strong>Wakasek</strong>, atau <strong>Administrator</strong>. Anda tetap dapat membaca dan mengunduh hasil keputusan rapat di panel sebelah.
+              Pengisian dan penghapusan notulensi rapat hanya dapat dilakukan oleh <strong>Kepala Sekolah</strong>, <strong>Wakasek</strong>, atau <strong>Administrator</strong>. Anda tetap dapat membaca dan mengunduh hasil keputusan rapat di panel sebelah.
             </p>
           </div>
         ` : ''}
@@ -249,16 +249,16 @@ export function render(container) {
         </button>
       </form>
 
-      <!-- ARSIP RAPAT (KANAN AGENDA & TANGGAL: NOTULENSI + DOWNLOAD WORD + SINKRON TODO) -->
+      <!-- ARSIP RAPAT (NOTULENSI + DOWNLOAD WORD + SINKRON TODO + HAPUS) -->
       <div class="sub-card">
-        <h3 style="margin-bottom:10px;font-size:1rem;">Arsip Rapat (Sinkron ke Todo Divisi)</h3>
+        <h3 style="margin-bottom:10px;font-size:1rem;">Arsip Rapat (${daftarRapat.length})</h3>
         <div style="overflow-x:auto;">
           <table class="data-table">
             <thead>
               <tr>
                 <th>Agenda &amp; Tanggal</th>
                 <th>Notulensi &amp; Download Word</th>
-                <th>Sinkronisasi</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
@@ -280,9 +280,16 @@ export function render(container) {
                       </button>
                     </td>
                     <td>
-                      ${isAuthorized
-                        ? `<button type="button" class="btn btn-outline btn-sm btn-rapat-todo" data-ridx="${idx}" style="white-space:nowrap;">+ Jadikan Todo</button>`
-                        : `<span class="badge-pill" style="font-size:0.72rem;">Arsip Publik</span>`}
+                      ${isAuthorized ? `
+                        <div style="display:flex;flex-direction:column;gap:6px;">
+                          <button type="button" class="btn btn-outline btn-sm btn-rapat-todo" data-ridx="${idx}" style="white-space:nowrap;padding:4px 8px;font-size:0.74rem;">
+                            + Jadikan Todo
+                          </button>
+                          <button type="button" class="btn btn-outline btn-sm btn-hapus-rapat" data-ridx="${idx}" style="white-space:nowrap;padding:4px 8px;font-size:0.74rem;color:#fb7185;border-color:rgba(251,113,133,0.45);">
+                            🗑️ Hapus
+                          </button>
+                        </div>
+                      ` : `<span class="badge-pill" style="font-size:0.72rem;">Arsip Publik</span>`}
                     </td>
                   </tr>
                 `).join('')}
@@ -352,6 +359,32 @@ export function render(container) {
           selesai: false
         });
       }, `Keputusan "${item.judul}" ditambahkan ke Todo Divisi`);
+    };
+  });
+
+  // Event Hapus Arsip Rapat (khusus Kepsek / Wakasek / Admin)
+  container.querySelectorAll('.btn-hapus-rapat').forEach((btn) => {
+    btn.onclick = () => {
+      if (!isAuthorized) {
+        alert('Akses ditolak: Hanya Kepala Sekolah, Wakasek, atau Admin yang dapat menghapus arsip rapat.');
+        return;
+      }
+      const idx = Number(btn.dataset.ridx);
+      const item = daftarRapat[idx];
+      if (!item) return;
+
+      const konfirmasi = confirm(`Hapus arsip rapat "${item.judul || 'Tanpa Judul'}" (${formatTanggalRapat(item.tanggal)})?`);
+      if (!konfirmasi) return;
+
+      updateState((st) => {
+        if (!Array.isArray(st.rapat)) st.rapat = [];
+        if (item.id !== undefined && item.id !== null) {
+          st.rapat = st.rapat.filter((r, i) => !(String(r.id) === String(item.id) && i === idx));
+        } else {
+          st.rapat.splice(idx, 1);
+        }
+      }, `Arsip rapat "${item.judul}" berhasil dihapus`);
+      render(container);
     };
   });
 
