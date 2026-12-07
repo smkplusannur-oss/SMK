@@ -9,16 +9,78 @@ export const meta = {
   getBadge: (s) => `${Array.isArray(s?.agendaGuru) ? s.agendaGuru.length : 0} Jurnal`
 };
 
-// Cek apakah akun yang login adalah Admin atau Kepala Sekolah (akses penuh semua riwayat agenda)
-function isAdminOrKepsek(account) {
+// Titik koordinat default SMK Plus An-Nuur Kec. Sukarame, Kab. Tasikmalaya & batas radius kelas (meter)
+const DEFAULT_SCHOOL_GPS = {
+  lat: -7.3519,
+  lng: 108.1336,
+  radiusMeter: 150
+};
+const SCHOOL_GPS_STORAGE_KEY = 'smk_annuur_school_gps_v1';
+
+function getSchoolGpsConfig() {
+  try {
+    const raw = localStorage.getItem(SCHOOL_GPS_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+        return {
+          lat: parsed.lat,
+          lng: parsed.lng,
+          radiusMeter: Number(parsed.radiusMeter) || 150
+        };
+      }
+    }
+  } catch (e) {
+    console.warn('Gagal membaca konfigurasi GPS sekolah:', e);
+  }
+  return { ...DEFAULT_SCHOOL_GPS };
+}
+
+function saveSchoolGpsConfig(lat, lng, radiusMeter = 150) {
+  localStorage.setItem(
+    SCHOOL_GPS_STORAGE_KEY,
+    JSON.stringify({ lat: Number(lat), lng: Number(lng), radiusMeter: Number(radiusMeter) || 150 })
+  );
+}
+
+// Hitung jarak dua titik koordinat GPS dalam meter (Rumus Haversine)
+function hitungJarakMeter(lat1, lon1, lat2, lon2) {
+  const R = 6371000;
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c);
+}
+
+// Cek apakah akun yang login adalah Admin, Kepala Sekolah, atau Wakasek Kurikulum
+function canViewAllAgenda(account) {
   if (isAdmin()) return true;
   const role = String(account?.role || '').trim().toLowerCase();
   const jabatan = String(account?.jabatan || '').trim().toLowerCase();
+  const nama = String(account?.name || account?.nama || '').trim().toLowerCase();
+  const username = String(account?.username || '').trim().toLowerCase().split('@')[0];
 
   if (role === 'admin' || role === 'kepsek') return true;
   if (jabatan.includes('kepala sekolah') && !jabatan.includes('wakil') && !jabatan.includes('wakasek')) {
     return true;
   }
+
+  if (
+    role === 'wakasek_kurikulum' ||
+    jabatan.includes('wakasek kurikulum') ||
+    jabatan.includes('wakil kepala bidang kurikulum') ||
+    jabatan.includes('kurikulum') ||
+    nama.includes('a. rahman setia nugraha') ||
+    username === 'arahman' ||
+    username === 'wakasek_kurikulum'
+  ) {
+    return true;
+  }
+
   return false;
 }
 
@@ -243,6 +305,9 @@ function unduhMateriSebagaiWord(agendaItem) {
       .replace(/>/g, '&gt;');
 
   const materiFormatted = esc(agendaItem.materi || '').replace(/\n/g, '<br/>');
+  const gpsInfoText = agendaItem.gpsKoordinat
+    ? `${agendaItem.gpsKoordinat} (Jarak ${agendaItem.gpsJarak ?? 0} m dari sekolah • Lock ${agendaItem.gpsWaktu || '-'})`
+    : 'Terverifikasi GPS Kelas';
 
   const docHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -272,11 +337,12 @@ function unduhMateriSebagaiWord(agendaItem) {
       <div class="judul">DOKUMEN MATERI &amp; AGENDA MENGAJAR</div>
 
       <table class="meta">
-        <tr><td width="170"><strong>Nama Guru</strong></td><td width="15">:</td><td>${esc(agendaItem.guru)}</td></tr>
+        <tr><td width="180"><strong>Nama Guru</strong></td><td width="15">:</td><td>${esc(agendaItem.guru)}</td></tr>
         <tr><td><strong>Hari / Tanggal</strong></td><td>:</td><td>${esc(agendaItem.tanggal)}</td></tr>
         <tr><td><strong>Kelas</strong></td><td>:</td><td>${esc(agendaItem.kelas)}</td></tr>
         <tr><td><strong>Mata Pelajaran</strong></td><td>:</td><td>${esc(agendaItem.mapel)}</td></tr>
         <tr><td><strong>Catatan Siswa</strong></td><td>:</td><td>${esc(agendaItem.catatanSiswa || 'Semua Siswa Kondusif')}</td></tr>
+        <tr><td><strong>Bukti Lock GPS Kelas</strong></td><td>:</td><td>${esc(gpsInfoText)}</td></tr>
       </table>
 
       <p><strong>Materi / Topik Pembelajaran:</strong></p>
@@ -284,7 +350,7 @@ function unduhMateriSebagaiWord(agendaItem) {
 
       <table class="ttd">
         <tr>
-          <td>Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/><u>Hj. Siti Muzdalifah, S.Pd.I</u></td>
+          <td>Mengetahui,<br/>Wakasek Kurikulum<br/><br/><br/><br/><u>A. Rahman Setia Nugraha, S.Pd</u></td>
           <td>Sukarame, ${esc(agendaItem.tanggal)}<br/>Guru Mata Pelajaran<br/><br/><br/><br/><u>${esc(agendaItem.guru)}</u></td>
         </tr>
       </table>
@@ -308,7 +374,7 @@ function unduhMateriSebagaiWord(agendaItem) {
 export function render(container) {
   const s = getState();
   const activeAccount = s.currentUser || s.user || { name: 'Guru', role: 'guru' };
-  const canViewAll = isAdminOrKepsek(activeAccount);
+  const canViewAll = canViewAllAgenda(activeAccount);
 
   const normalizedAcc = {
     ...activeAccount,
@@ -327,15 +393,15 @@ export function render(container) {
   let selectedKelas = activeSession ? activeSession.kelas : daftarKelas[0];
   const defaultMapel = activeSession ? activeSession.mapel : '';
 
-  // Filter visibilitas Riwayat Agenda Mengajar:
-  // - Admin & Kepala Sekolah melihat semua riwayat agenda mengajar guru
-  // - Guru hanya melihat riwayat agenda mengajar yang diinput oleh akunnya sendiri
   const allAgenda = Array.isArray(s.agendaGuru) ? s.agendaGuru : [];
   const visibleAgenda = canViewAll
     ? allAgenda
     : allAgenda.filter((item) => isOwnAgendaRecord(item, activeAccount, guruObj));
 
   const formDisabledAttr = statusJam.bolehInput ? '' : 'disabled';
+
+  // State lokal Lock GPS sesi ini
+  let lockedGpsData = null;
 
   container.innerHTML = `
     <div class="module-grid-2">
@@ -409,19 +475,42 @@ export function render(container) {
           </select>
         </div>
 
-        <button type="submit" class="btn btn-primary w-full" ${formDisabledAttr}>
-          ${statusJam.bolehInput ? 'Simpan Agenda Mengajar' : '🔒 Simpan Agenda Mengajar (Tutup)'}
+        <!-- PANEL LOCK GPS BUKTI KEBERADAAN GURU DI KELAS -->
+        <div class="form-group">
+          <div class="sub-card" id="box-lock-gps" style="padding:10px 12px;border-color:rgba(56,189,248,0.4);background:rgba(14,165,233,0.08);">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
+              <strong style="font-size:0.84rem;color:#38bdf8;">📍 Bukti Lock GPS Lokasi Kelas (Wajib)</strong>
+              <span id="gps-badge-status" class="tag-amber">⏳ Mendeteksi GPS...</span>
+            </div>
+            <p id="gps-detail-text" class="text-muted" style="font-size:0.77rem;margin:6px 0 8px 0;line-height:1.4;">
+              Mengambil titik koordinat perangkat untuk memverifikasi guru berada di dalam kelas/area SMK Plus An-Nuur...
+            </p>
+            <div style="display:flex;flex-wrap:wrap;gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" id="btn-lock-gps-now" ${formDisabledAttr} style="padding:4px 10px;font-size:0.75rem;">
+                📍 Lock Lokasi GPS Sekarang
+              </button>
+              ${canViewAll ? `
+                <button type="button" class="btn btn-outline btn-sm" id="btn-set-school-gps" style="padding:4px 10px;font-size:0.75rem;">
+                  ⚙️ Set Titik Sekolah dari Lokasi Ini
+                </button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" id="btn-submit-agenda" class="btn btn-primary w-full" ${formDisabledAttr}>
+          ${statusJam.bolehInput ? '🔒 Kunci GPS Kelas Dulu untuk Simpan' : '🔒 Simpan Agenda Mengajar (Tutup)'}
         </button>
       </form>
 
-      <!-- RIWAYAT AGENDA MENGAJAR (PRIVAT PER GURU + ADMIN + KEPSEK) -->
+      <!-- RIWAYAT AGENDA MENGAJAR -->
       <div class="sub-card">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
           <h3 style="font-size:1rem;">Riwayat Agenda Mengajar (${visibleAgenda.length})</h3>
-          <div style="display:flex;align-items:center;gap:6px;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             ${canViewAll
-              ? '<span class="tag-emerald">👁️ Semua Agenda (Admin / Kepsek)</span>'
-              : '<span class="tag-amber">🔒 Khusus Agenda Anda, Admin &amp; Kepsek</span>'}
+              ? '<span class="tag-emerald">👁️ Semua Agenda (Admin, Kepsek &amp; Wakasek Kurikulum)</span>'
+              : '<span class="tag-amber">🔒 Khusus Anda, Kepsek, Wakasek Kurikulum &amp; Admin</span>'}
             <span class="badge-pill" id="badge-jml-siswa-kelas">${ambilSiswaKelas(selectedKelas).length} Siswa di ${selectedKelas}</span>
           </div>
         </div>
@@ -433,7 +522,7 @@ export function render(container) {
                 <th>Tanggal</th>
                 <th>Guru &amp; Mapel</th>
                 <th>Kelas</th>
-                <th>Materi &amp; Catatan</th>
+                <th>Materi, Catatan &amp; Bukti GPS</th>
                 <th>Unduh Word</th>
               </tr>
             </thead>
@@ -448,10 +537,15 @@ export function render(container) {
                       <div class="text-muted" style="font-size:0.76rem;">${a.mapel || '-'}</div>
                     </td>
                     <td><span class="tag-emerald">${a.kelas || '-'}</span></td>
-                    <td style="max-width:240px;">
+                    <td style="max-width:250px;">
                       <div style="white-space:pre-line;font-size:0.82rem;">${a.materi || '-'}</div>
                       ${a.sumberWord ? `<small style="color:#38bdf8;display:block;">📎 Sumber: ${a.sumberWord}</small>` : ''}
                       ${a.catatanSiswa ? `<small style="color:var(--accent-secondary);display:block;">Catatan: ${a.catatanSiswa}</small>` : ''}
+                      ${a.gpsKoordinat
+                        ? `<small style="color:#34d399;display:block;margin-top:3px;">
+                             📍 Lock GPS: <a href="https://maps.google.com/?q=${encodeURIComponent(a.gpsKoordinat)}" target="_blank" rel="noopener" style="color:#34d399;text-decoration:underline;">${a.gpsKoordinat}</a> (${a.gpsJarak ?? 0} m • ${a.gpsWaktu || '-'})
+                           </small>`
+                        : ''}
                     </td>
                     <td>
                       <button type="button" class="btn btn-outline btn-sm btn-unduh-word" data-aidx="${idx}" style="white-space:nowrap;padding:5px 10px;font-size:0.76rem;">
@@ -465,6 +559,146 @@ export function render(container) {
       </div>
     </div>
   `;
+
+  // Fungsi Lock & Validasi GPS Lokasi Kelas
+  const boxGps = container.querySelector('#box-lock-gps');
+  const badgeGps = container.querySelector('#gps-badge-status');
+  const detailGps = container.querySelector('#gps-detail-text');
+  const btnLockGps = container.querySelector('#btn-lock-gps-now');
+  const btnSetSchoolGps = container.querySelector('#btn-set-school-gps');
+  const btnSubmitAgenda = container.querySelector('#btn-submit-agenda');
+
+  function updateSubmitButtonByGps() {
+    if (!btnSubmitAgenda) return;
+    if (!statusJam.bolehInput) {
+      btnSubmitAgenda.disabled = true;
+      btnSubmitAgenda.textContent = '🔒 Simpan Agenda Mengajar (Tutup)';
+      return;
+    }
+    if (lockedGpsData && lockedGpsData.validInClass) {
+      btnSubmitAgenda.disabled = false;
+      btnSubmitAgenda.textContent = `✅ Simpan Agenda Mengajar (GPS Kelas Terkunci • ${lockedGpsData.jarak}m)`;
+    } else {
+      btnSubmitAgenda.disabled = true;
+      btnSubmitAgenda.textContent = '🔒 Wajib Lock GPS di Dalam Kelas untuk Simpan';
+    }
+  }
+
+  function lakukanLockGps(calibratingSchool = false) {
+    if (!navigator.geolocation) {
+      if (badgeGps) {
+        badgeGps.className = 'tag-amber';
+        badgeGps.textContent = '❌ Browser Tidak Mendukung GPS';
+      }
+      if (detailGps) {
+        detailGps.textContent = 'Perangkat/browser Anda tidak mendukung Geolocation GPS.';
+      }
+      lockedGpsData = null;
+      updateSubmitButtonByGps();
+      return;
+    }
+
+    if (badgeGps) {
+      badgeGps.className = 'tag-amber';
+      badgeGps.textContent = '⏳ Mengunci GPS...';
+    }
+    if (detailGps) {
+      detailGps.textContent = 'Sedang membaca satelit GPS perangkat Anda dengan akurasi tinggi...';
+    }
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6));
+        const lng = Number(pos.coords.longitude.toFixed(6));
+        const akurasi = Math.round(pos.coords.accuracy || 0);
+
+        if (calibratingSchool) {
+          saveSchoolGpsConfig(lat, lng, 150);
+          alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius 150m).`);
+        }
+
+        const schoolCfg = getSchoolGpsConfig();
+        const jarak = hitungJarakMeter(lat, lng, schoolCfg.lat, schoolCfg.lng);
+        const validInClass = jarak <= schoolCfg.radiusMeter;
+        const waktuLock = new Date().toTimeString().slice(0, 8);
+
+        lockedGpsData = {
+          lat,
+          lng,
+          koordinat: `${lat}, ${lng}`,
+          akurasi,
+          jarak,
+          radiusMax: schoolCfg.radiusMeter,
+          waktu: waktuLock,
+          validInClass
+        };
+
+        if (validInClass) {
+          if (boxGps) {
+            boxGps.style.borderColor = 'rgba(52,211,153,0.55)';
+            boxGps.style.background = 'rgba(16,185,129,0.10)';
+          }
+          if (badgeGps) {
+            badgeGps.className = 'tag-emerald';
+            badgeGps.textContent = `🟢 Terkunci di Kelas (${jarak} m)`;
+          }
+          if (detailGps) {
+            detailGps.innerHTML = `Koordinat: <strong>${lat}, ${lng}</strong> • Jarak dari sekolah: <strong>${jarak} meter</strong> (batas ${schoolCfg.radiusMeter}m) • Akurasi ±${akurasi}m • Pukul ${waktuLock} WIB.`;
+          }
+        } else {
+          if (boxGps) {
+            boxGps.style.borderColor = 'rgba(251,113,133,0.55)';
+            boxGps.style.background = 'rgba(244,63,94,0.10)';
+          }
+          if (badgeGps) {
+            badgeGps.className = 'tag-amber';
+            badgeGps.textContent = `⛔ Di Luar Area Sekolah (${jarak} m)`;
+          }
+          if (detailGps) {
+            detailGps.innerHTML = `Koordinat terdeteksi: <strong>${lat}, ${lng}</strong> berjarak <strong>${jarak} meter</strong> dari sekolah (melebihi batas radius ${schoolCfg.radiusMeter}m). Pengisian materi hanya diizinkan di dalam kelas/sekolah.`;
+          }
+        }
+
+        updateSubmitButtonByGps();
+      },
+      (err) => {
+        lockedGpsData = null;
+        if (boxGps) {
+          boxGps.style.borderColor = 'rgba(251,191,36,0.55)';
+          boxGps.style.background = 'rgba(245,158,11,0.10)';
+        }
+        if (badgeGps) {
+          badgeGps.className = 'tag-amber';
+          badgeGps.textContent = '⚠️ Izin GPS Ditolak / Mati';
+        }
+        if (detailGps) {
+          detailGps.textContent = `Gagal mengunci GPS (${err.message}). Aktifkan Lokasi/GPS di HP atau browser Anda lalu klik "Lock Lokasi GPS Sekarang".`;
+        }
+        updateSubmitButtonByGps();
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+    );
+  }
+
+  if (btnLockGps) {
+    btnLockGps.onclick = () => lakukanLockGps(false);
+  }
+  if (btnSetSchoolGps) {
+    btnSetSchoolGps.onclick = () => {
+      if (confirm('Jadikan lokasi GPS Anda saat ini sebagai titik pusat kampus SMK Plus An-Nuur (radius 150 meter)?')) {
+        lakukanLockGps(true);
+      }
+    };
+  }
+
+  // Jalankan auto-lock GPS saat modul dibuka jika jam mengajar aktif
+  updateSubmitButtonByGps();
+  if (statusJam.bolehInput) {
+    lakukanLockGps(false);
+  } else if (badgeGps && detailGps) {
+    badgeGps.textContent = '🔒 Nonaktif (Jam Tutup)';
+    detailGps.textContent = 'Lock GPS dinonaktifkan karena di luar jam mengajar.';
+  }
 
   // Ganti kelas -> perbarui daftar nama siswa di Catatan Siswa
   const kelasSelect = container.querySelector('#agenda-select-kelas');
@@ -529,7 +763,7 @@ export function render(container) {
     };
   });
 
-  // Simpan Agenda Mengajar (menyimpan nama guru & username akun penginput)
+  // Simpan Agenda Mengajar (wajib lulus validasi Jam Mengajar + Lock GPS di Kelas)
   const form = container.querySelector('#form-agenda');
   if (form) {
     form.onsubmit = (e) => {
@@ -538,6 +772,11 @@ export function render(container) {
         alert(statusJam.alasanTutup || 'Jam pengajaran sudah tutup atau tidak ada jadwal mengajar.');
         return;
       }
+      if (!lockedGpsData || !lockedGpsData.validInClass) {
+        alert('Bukti Lock GPS Kelas belum valid! Pastikan GPS aktif dan Anda berada di dalam area kelas/sekolah (maksimal 150 meter), lalu klik "Lock Lokasi GPS Sekarang".');
+        return;
+      }
+
       const fd = new FormData(e.target);
       updateState((st) => {
         if (!Array.isArray(st.agendaGuru)) st.agendaGuru = [];
@@ -550,9 +789,12 @@ export function render(container) {
           mapel: fd.get('mapel'),
           materi: fd.get('materi'),
           sumberWord: importedWordFilename || '',
-          catatanSiswa: fd.get('catatanSiswa') || ''
+          catatanSiswa: fd.get('catatanSiswa') || '',
+          gpsKoordinat: lockedGpsData.koordinat,
+          gpsJarak: lockedGpsData.jarak,
+          gpsWaktu: lockedGpsData.waktu
         });
-      }, 'Agenda mengajar berhasil disimpan & siap diunduh ke Word');
+      }, `Agenda mengajar tersimpan dengan bukti Lock GPS Kelas (${lockedGpsData.koordinat})`);
       render(container);
     };
   }
