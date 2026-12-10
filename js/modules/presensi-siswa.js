@@ -2,8 +2,8 @@ import { getState, updateState, isAdmin } from '../store.js?v=20';
 import * as JadwalData from '../jadwal-data.js?v=20';
 
 export const meta = {
-  id: 'presensi',
-  title: 'Presensi',
+  id: 'presensi-siswa',
+  title: 'Presensi Siswa',
   icon: '✅',
   category: 'akademik',
   getBadge: (s) => `${Array.isArray(s?.presensiSiswa) ? s.presensiSiswa.length : 0} Sesi`
