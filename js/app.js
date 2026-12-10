@@ -15,6 +15,34 @@ import {
 const DOMAIN_SEKOLAH = 'smkannuur.sch.id';
 const MODULES = {};
 
+// Mapping Jabatan & Wali Kelas Resmi (1–27)
+const JABATAN_RESMI_MAP = {
+  'yusufbahar': { jabatan: 'Pembina / Ceramah Umum', role: 'guru' },
+  'sitimuzdalifah': { jabatan: 'Kepala Sekolah', role: 'kepsek' },
+  'rahman': { jabatan: 'Wakasek Kurikulum', role: 'wakasek' },
+  'faturrahman': { jabatan: 'Wakasek Kesiswaan', role: 'wakasek' },
+  'lianarliani': { jabatan: 'Wakasek Hubungan Industri & Wali Kelas XI (TKJ B)', role: 'wakasek' },
+  'eliani': { jabatan: 'Kepala Jurusan Keperawatan & Wali Kelas X (LPKC)', role: 'guru' },
+  'kiki': { jabatan: 'Kepala Jurusan Bisnis Manajemen & Wali Kelas X (BD A)', role: 'guru' },
+  'purkonudin': { jabatan: 'Kepala Jurusan Otomotif', role: 'guru' },
+  'yusufrahmatillah': { jabatan: 'Kepala Jurusan Teknik Komputer dan Jaringan & Wali Kelas X (TKJ A)', role: 'guru' },
+  'adilah': { jabatan: 'Wali Kelas X (BD B)', role: 'guru' },
+  'ayidarwis': { jabatan: 'Wali Kelas X Otomotif', role: 'guru' },
+  'erikirawan': { jabatan: 'Wali Kelas X (TKJ B)', role: 'guru' },
+  'ailisda': { jabatan: 'Wali Kelas XI (BD A)', role: 'guru' },
+  'nelifitriani': { jabatan: 'Wali Kelas XI (BD B)', role: 'guru' },
+  'resahasna': { jabatan: 'Wali Kelas XI (LPKC)', role: 'guru' },
+  'ajatsudrajat': { jabatan: 'Wali Kelas XI TSM', role: 'guru' },
+  'saepulbahri': { jabatan: 'Wali Kelas XI TKR', role: 'guru' },
+  'nuryanti': { jabatan: 'Wali Kelas XI (TKJ A)', role: 'guru' },
+  'anggilaksani': { jabatan: 'Wali Kelas XII (BD A)', role: 'guru' },
+  'sitifatimah': { jabatan: 'Wali Kelas XII (BD B)', role: 'guru' },
+  'uuhulfah': { jabatan: 'Wali Kelas XII (LPKC)', role: 'guru' },
+  'ihsan': { jabatan: 'Wali Kelas XII Otomotif', role: 'guru' },
+  'nurulhasanah': { jabatan: 'Wali Kelas XII (TKJ A)', role: 'guru' },
+  'ikbalfadilah': { jabatan: 'Wali Kelas XII (TKJ B)', role: 'guru' }
+};
+
 let activeCategory = 'all';
 let activeModuleId = null;
 let activeJadwalTab = 'hari-ini';
@@ -51,14 +79,14 @@ async function loadAllModulesSafely() {
 
 function toSchoolEmail(rawUsername) {
   const u = String(rawUsername || '').trim().toLowerCase().replace(/\s+/g, '');
-  if (!u || u === 'admin') return u || 'admin';
+  if (!u || u === 'admin' || u === 'admin@smkannuur.sch.id') return 'admin';
   if (u.includes('@')) return u;
   return `${u}@${DOMAIN_SEKOLAH}`;
 }
 
 function detectRoleFromJabatan(jabatan, fallbackRole = 'guru') {
   const jab = String(jabatan || '').toLowerCase();
-  if (jab.includes('kepala sekolah') && !jab.includes('wakil')) return 'kepsek';
+  if (jab.includes('kepala sekolah') && !jab.includes('wakil') && !jab.includes('wakasek')) return 'kepsek';
   if (jab.includes('wakasek') || jab.includes('wakil kepala')) return 'wakasek';
   return fallbackRole;
 }
@@ -91,10 +119,9 @@ function ensureAllTeachersSeeded() {
   list.forEach((p) => {
     const uname = String(p.username || '').trim().toLowerCase();
     if (uname && uname !== 'admin' && !uname.includes('@')) needsUpdate = true;
-    const autoRole = detectRoleFromJabatan(p.jabatan, p.role || 'guru');
-    if (p.role !== 'admin' && p.role !== autoRole && (autoRole === 'kepsek' || autoRole === 'wakasek')) {
-      needsUpdate = true;
-    }
+    const shortU = uname.split('@')[0];
+    const resmi = JABATAN_RESMI_MAP[shortU];
+    if (resmi && p.role !== 'admin' && p.role !== resmi.role) needsUpdate = true;
   });
 
   const existingBaseNames = new Set(list.map((p) => String(p.username || '').toLowerCase().split('@')[0]));
@@ -109,21 +136,31 @@ function ensureAllTeachersSeeded() {
       if (uname && uname !== 'admin' && !uname.includes('@')) {
         p.username = toSchoolEmail(uname);
       }
+      const shortU = String(p.username || '').toLowerCase().split('@')[0];
+      const resmi = JABATAN_RESMI_MAP[shortU];
       if (p.role !== 'admin') {
-        const detected = detectRoleFromJabatan(p.jabatan, p.role || 'guru');
-        if (detected === 'kepsek' || detected === 'wakasek') p.role = detected;
+        if (resmi) {
+          p.role = resmi.role;
+        } else {
+          const detected = detectRoleFromJabatan(p.jabatan, p.role || 'guru');
+          if (detected === 'kepsek' || detected === 'wakasek') p.role = detected;
+        }
       }
+      p.password = String(p.password ?? '123456').trim() || '123456';
     });
 
     missing.forEach((g) => {
-      const role = detectRoleFromJabatan(g.jabatan, 'guru');
+      const shortU = g.username.toLowerCase();
+      const resmi = JABATAN_RESMI_MAP[shortU];
+      const role = resmi ? resmi.role : detectRoleFromJabatan(g.jabatan, 'guru');
+      const jabatanText = resmi ? `${resmi.jabatan} (${g.kodeList.join(', ')})` : `${g.jabatan} (${g.kodeList.join(', ')})`;
       st.dataPegawai.push({
         id: `guru-${g.no}`,
         nama: g.nama,
-        jabatan: `${g.jabatan} (${g.kodeList.join(', ')})`,
+        jabatan: jabatanText,
         status: 'Aktif',
         username: toSchoolEmail(g.username),
-        password: g.password || 'annuur2026',
+        password: String(g.password || '123456').trim(),
         role
       });
     });
@@ -644,30 +681,32 @@ function bindEvents() {
       return;
     }
 
-    const rawInput = document.getElementById('login-username').value.trim().toLowerCase();
-    const pass = document.getElementById('login-password').value;
+    const rawInput = String(document.getElementById('login-username').value || '').trim().toLowerCase().replace(/\s+/g, '');
+    const pass = String(document.getElementById('login-password').value || '').trim();
+    const baseInput = rawInput.split('@')[0];
     const normalizedEmail = toSchoolEmail(rawInput);
 
     let found = getState().dataPegawai.find((p) => {
-      const dbUser = String(p.username || '').toLowerCase();
-      const matchUser = dbUser === rawInput || dbUser === normalizedEmail;
-      return matchUser && String(p.password || '') === pass;
+      const dbUser = String(p.username ?? '').trim().toLowerCase();
+      const dbBase = dbUser.split('@')[0];
+      const dbPass = String(p.password ?? '').trim();
+      const matchUser = (dbUser && (dbUser === rawInput || dbUser === normalizedEmail)) || (dbBase && dbBase === baseInput);
+      return matchUser && dbPass === pass;
     });
 
-    if (!found && (rawInput === 'admin' && (pass === '323200' || pass === 'annuur2026'))) {
+    if (!found && (baseInput === 'admin' && (pass === 'admin123' || pass === '323200' || pass === 'annuur2026'))) {
       found = {
-        id: 'admin-default',
+        id: 1,
         nama: 'Administrator Sekolah',
-        jabatan: 'Administrator Sistem',
+        jabatan: 'Admin Sistem & Operator',
         role: 'admin',
         username: 'admin'
       };
     }
 
-    if (!found && pass === 'annuur2026') {
-      const baseInput = rawInput.split('@')[0];
+    if (!found && (pass === 'annuur2026' || pass === '123456')) {
       const matchedMaster = MASTER_GURU.find(
-        (g) => g.username === baseInput || g.kodeList.some((k) => k.toLowerCase() === baseInput)
+        (g) => g.username.toLowerCase() === baseInput || g.kodeList.some((k) => k.toLowerCase() === baseInput)
       );
       if (matchedMaster) {
         found = {
@@ -681,7 +720,7 @@ function bindEvents() {
     }
 
     if (!found) {
-      alert('Username (contoh: admin atau rahman@smkannuur.sch.id) atau Password salah!');
+      alert('Username (contoh: admin atau rahman / rahman@smkannuur.sch.id) atau Password salah!');
       return;
     }
 

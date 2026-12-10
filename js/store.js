@@ -21,8 +21,15 @@ const ADMIN_DEFAULT = {
   role: 'admin',
   username: 'admin',
   password: 'admin123',
-  status: 'Hadir'
+  status: 'Aktif'
 };
+
+const NAMA_DUMMY_FILTER = [
+  'azi ahmad fauzan',
+  'ihah muplihah',
+  'nenden kartika',
+  'nazarudin'
+];
 
 const DEFAULT_STATE = {
   theme: 'emerald',
@@ -30,11 +37,11 @@ const DEFAULT_STATE = {
   soundEnabled: true,
   currentUser: null,
   user: {
-    name: 'Azi Ahmad Fauzan, S.Pd.',
-    email: 'azifauzan71@guru.smk.belajar.id',
-    role: 'Staf Divisi Keuangan',
-    nip: '19940812 202012 1 004',
-    unit: 'Tata Usaha & Keuangan SMK Plus An-Nuur'
+    name: 'Administrator Sekolah',
+    email: 'admin@smkannuur.sch.id',
+    role: 'Admin Sistem & Operator',
+    nip: '-',
+    unit: 'SMK Plus An-Nuur Kec. Sukarame'
   },
   announcements: [
     {
@@ -90,18 +97,11 @@ const DEFAULT_STATE = {
     { id: 3, tanggal: '2026-12-19', kegiatan: 'Pembagian Rapor Semester Ganjil', kategori: 'Akademik' }
   ],
   agendaGuru: [],
-  izinTugas: [
-    { id: 1, nama: 'Ustd. Ihah Muplihah, S.Ag.', jenis: 'Tugas Luar', tanggal: '2026-12-01', keterangan: 'Pendampingan Lomba MTQ Tingkat Kabupaten', status: 'Disetujui' }
-  ],
+  izinTugas: [],
   dataSiswa: [],
   presensiSiswa: [],
-  penyambutan: [
-    { id: 1, petugas: 'Azi Ahmad Fauzan, S.Pd.', pos: 'Gerbang Utama', waktu: '06:30 - 07:00', catatan: 'Penyambutan 5S & pemeriksaan kerapihan seragam' },
-    { id: 2, petugas: 'Nazarudin, S.Kom.', pos: 'Area Parkir Siswa', waktu: '06:30 - 07:00', catatan: 'Penertiban kendaraan siswa' }
-  ],
-  piket: [
-    { id: 1, hari: 'Selasa', petugas: 'Azi Ahmad Fauzan, S.Pd.', keterlambatan: 2, kejadian: '2 siswa terlambat karena hujan, sudah dibina' }
-  ],
+  penyambutan: [],
+  piket: [],
   todoDivisi: [
     { id: 1, tugas: 'Rekapitulasi SPJ BOS Tahap II', prioritas: 'Tinggi', selesai: false },
     { id: 2, tugas: 'Validasi Honorarium Pengawas TKA', prioritas: 'Sedang', selesai: true }
@@ -113,11 +113,7 @@ const DEFAULT_STATE = {
     { id: 1, pengirim: 'Siswa Kelas XI RPL', kategori: 'Sarana Prasarana', isi: 'Penambahan titik Wi-Fi di area gazebo perpustakaan.', balasan: 'Sudah masuk agenda pengadaan bulan ini.' }
   ],
   dataPegawai: [
-    structuredClone(ADMIN_DEFAULT),
-    { id: 2, nama: 'Azi Ahmad Fauzan, S.Pd.', jabatan: 'Staf Divisi Keuangan', role: 'guru', username: 'azifauzan', password: '123', status: 'Hadir' },
-    { id: 3, nama: 'Ustd. Ihah Muplihah, S.Ag.', jabatan: 'Guru PAI', role: 'guru', username: 'ihah', password: '123', status: 'Tugas Luar' },
-    { id: 4, nama: 'Nenden Kartika, S.Pd.', jabatan: 'Wali Kelas X TKJ 1', role: 'guru', username: 'nenden', password: '123', status: 'Hadir' },
-    { id: 5, nama: 'Nazarudin, S.Kom.', jabatan: 'Kepala Lab Komputer', role: 'guru', username: 'nazarudin', password: '123', status: 'Hadir' }
+    structuredClone(ADMIN_DEFAULT)
   ],
   rapat: [
     { id: 1, judul: 'Evaluasi Keuangan & Persiapan PAS', tanggal: '2026-12-01', pimpinan: 'Kepala Sekolah', notulensi: 'Segera finalisasi anggaran penggandaan soal PAS.' }
@@ -131,25 +127,57 @@ const DEFAULT_STATE = {
 let state = loadState();
 const listeners = new Set();
 
-function ensureAdminExists(targetState) {
+function sanitizePegawaiList(targetState) {
   if (!Array.isArray(targetState.dataPegawai)) {
     targetState.dataPegawai = [];
   }
-  if (!Array.isArray(targetState.dataSiswa)) {
-    targetState.dataSiswa = [];
-  }
-  if (!Array.isArray(targetState.presensiSiswa)) {
-    targetState.presensiSiswa = [];
-  }
-  if (!Array.isArray(targetState.agendaGuru)) {
-    targetState.agendaGuru = [];
-  }
+
+  // Hapus nama dummy lama & normalkan tipe data username/password menjadi String bersih
+  const cleaned = [];
+  const seenUser = new Set();
+
+  targetState.dataPegawai.forEach((p) => {
+    if (!p || typeof p !== 'object') return;
+    const namaClean = String(p.nama || '').trim();
+    const namaLow = namaClean.toLowerCase();
+    if (!namaClean || NAMA_DUMMY_FILTER.some((d) => namaLow.includes(d))) return;
+
+    const uRaw = String(p.username ?? '').trim().toLowerCase().replace(/\s+/g, '');
+    const uFinal = uRaw === 'admin' || uRaw === 'admin@smkannuur.sch.id'
+      ? 'admin'
+      : (uRaw && !uRaw.includes('@') ? `${uRaw}@smkannuur.sch.id` : uRaw);
+
+    if (uFinal && seenUser.has(uFinal)) return;
+    if (uFinal) seenUser.add(uFinal);
+
+    const passFinal = String(p.password ?? '').trim() || '123456';
+
+    cleaned.push({
+      ...p,
+      nama: namaClean,
+      jabatan: String(p.jabatan || 'Guru Mapel').trim(),
+      role: String(p.role || 'guru').trim().toLowerCase(),
+      username: uFinal,
+      password: passFinal,
+      status: p.status || 'Aktif'
+    });
+  });
+
+  targetState.dataPegawai = cleaned;
+
   const hasAdmin = targetState.dataPegawai.some(
     (p) => p.role === 'admin' || String(p.username).toLowerCase() === 'admin'
   );
   if (!hasAdmin) {
     targetState.dataPegawai.unshift(structuredClone(ADMIN_DEFAULT));
   }
+}
+
+function ensureAdminExists(targetState) {
+  if (!Array.isArray(targetState.dataSiswa)) targetState.dataSiswa = [];
+  if (!Array.isArray(targetState.presensiSiswa)) targetState.presensiSiswa = [];
+  if (!Array.isArray(targetState.agendaGuru)) targetState.agendaGuru = [];
+  sanitizePegawaiList(targetState);
 }
 
 function loadState() {
