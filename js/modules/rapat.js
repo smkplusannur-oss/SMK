@@ -1,68 +1,24 @@
 import { getState, updateState, isAdmin } from '../store.js?v=20';
-import * as JadwalData from '../jadwal-data.js?v=20';
 
 export const meta = {
-  id: 'piket',
-  title: 'Piket',
-  icon: '🛡️',
-  category: 'operasional',
-  getBadge: (s) => `${Array.isArray(s?.piket) ? s.piket.length : 0} Catatan`
+  id: 'rapat',
+  title: 'Rapat',
+  icon: '🎙️',
+  category: 'manajemen',
+  getBadge: (s) => `${Array.isArray(s?.rapat) ? s.rapat.length : 0} Notulensi`
 };
 
-// Cek apakah akun yang login adalah Admin atau Kepala Sekolah (akses penuh semua catatan piket)
-function isAdminOrKepsek(account) {
+// Cek apakah akun yang login adalah Admin, Kepala Sekolah, atau Wakasek
+function canManageRapat(account) {
   if (isAdmin()) return true;
   const role = String(account?.role || '').trim().toLowerCase();
   const jabatan = String(account?.jabatan || '').trim().toLowerCase();
 
-  if (role === 'admin' || role === 'kepsek') return true;
-  if (jabatan.includes('kepala sekolah') && !jabatan.includes('wakil') && !jabatan.includes('wakasek')) {
+  if (role === 'admin' || role === 'kepsek' || role === 'wakasek') return true;
+  if (jabatan.includes('kepala sekolah') || jabatan.includes('wakasek') || jabatan.includes('wakil kepala') || jabatan.includes('admin')) {
     return true;
   }
   return false;
-}
-
-// Cek apakah record piket milik akun yang sedang login (baik sebagai penginput maupun anggota tim petugas piket)
-function isOwnPiketRecord(record, account) {
-  if (!record || !account) return false;
-
-  const accUser = String(account.username || '').trim().toLowerCase().split('@')[0];
-  const recUser = String(record.petugasUsername || '').trim().toLowerCase().split('@')[0];
-  if (accUser && recUser && accUser === recUser) return true;
-
-  const accName = String(account.name || account.nama || '').trim().toLowerCase();
-  const recName = String(record.petugas || '').trim().toLowerCase();
-  if (accName && recName && (accName === recName || recName.includes(accName))) return true;
-
-  return false;
-}
-
-function formatTanggalPiket(rawTgl) {
-  const str = String(rawTgl || '').trim();
-  if (!str) return '';
-  if (str.includes('T')) return str.slice(0, 10);
-  return str;
-}
-
-function formatDaftarGuru(val) {
-  if (Array.isArray(val)) {
-    const clean = val.map((v) => String(v || '').trim()).filter(Boolean);
-    return clean.length > 0 ? clean.join(', ') : '-';
-  }
-  const str = String(val || '').trim();
-  return str || '-';
-}
-
-function ambilDaftarSemuaGuru() {
-  const dariMaster = Array.isArray(JadwalData.MASTER_GURU)
-    ? JadwalData.MASTER_GURU.map((g) => String(g.nama || '').trim()).filter(Boolean)
-    : [];
-  const s = getState();
-  const dariPegawai = Array.isArray(s.dataPegawai)
-    ? s.dataPegawai.map((p) => String(p.nama || '').trim()).filter(Boolean)
-    : [];
-  const unik = Array.from(new Set([...dariMaster, ...dariPegawai]));
-  return unik.length > 0 ? unik : ['A. Rahman Setia Nugraha, S.Pd'];
 }
 
 // Ekstrak teks dari file Word (.docx / .doc / .txt) langsung di browser
@@ -75,6 +31,7 @@ async function bacaTeksDariFileWord(file) {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
+  // Format .docx modern (ZIP signature PK 0x50 0x4B)
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && typeof DecompressionStream !== 'undefined') {
     const xmlText = await ekstrakDocumentXmlDariDocx(bytes);
     if (xmlText) {
@@ -91,6 +48,7 @@ async function bacaTeksDariFileWord(file) {
     }
   }
 
+  // Fallback untuk file .doc berbasis HTML/XML atau binary lama
   const rawDecoder = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   if (rawDecoder.includes('<html') || rawDecoder.includes('<w:t')) {
     const tmp = document.createElement('div');
@@ -148,19 +106,23 @@ async function ekstrakDocumentXmlDariDocx(bytes) {
   return null;
 }
 
-// Konversi & Download Laporan Piket Harian ke File Microsoft Word (.doc)
-function downloadPiketWord(piketItem) {
+function formatTanggalRapat(rawTgl) {
+  const str = String(rawTgl || '').trim();
+  if (!str) return '-';
+  if (str.includes('T')) return str.slice(0, 10);
+  return str;
+}
+
+// Konversi & Download Hasil Keputusan & Tindak Lanjut Rapat ke File Microsoft Word (.doc)
+function downloadNotulensiWord(rapatItem) {
   const esc = (val) =>
     String(val ?? '-')
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;');
 
-  const tglClean = formatTanggalPiket(piketItem.tanggal);
-  const isiCatatan = esc(piketItem.kejadian || '').replace(/\n/g, '<br/>');
-  const hariTanggal = tglClean ? `${piketItem.hari || '-'}, ${tglClean}` : (piketItem.hari || '-');
-  const guruTerlambatStr = formatDaftarGuru(piketItem.guruTerlambat);
-  const guruTidakMasukStr = formatDaftarGuru(piketItem.guruTidakMasuk);
+  const tglClean = formatTanggalRapat(rapatItem.tanggal);
+  const isiKeputusan = esc(rapatItem.notulensi || '').replace(/\n/g, '<br/>');
 
   const docHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -176,7 +138,7 @@ function downloadPiketWord(piketItem) {
         .judul { text-align: center; font-weight: bold; font-size: 13pt; margin: 14px 0; text-decoration: underline; }
         table.meta { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
         table.meta td { padding: 4px 6px; vertical-align: top; }
-        .box-catatan { border: 1px solid #333; padding: 12px 14px; min-height: 180px; background: #fafafa; }
+        .box-notulensi { border: 1px solid #333; padding: 12px 14px; min-height: 200px; background: #fafafa; }
         .ttd { width: 100%; margin-top: 36px; }
         .ttd td { width: 50%; text-align: center; vertical-align: top; }
       </style>
@@ -184,26 +146,25 @@ function downloadPiketWord(piketItem) {
     <body>
       <div class="kop">
         <h2>SMK PLUS AN-NUUR KECAMATAN SUKARAME</h2>
-        <p>Buku Kontrol &amp; Laporan Kejadian Piket Harian — Tahun Pelajaran 2026/2027</p>
+        <p>Notulensi, Keputusan &amp; Tindak Lanjut Rapat Sekolah — Tahun Pelajaran 2026/2027</p>
       </div>
 
-      <div class="judul">LAPORAN PIKET HARIAN SEKOLAH</div>
+      <div class="judul">NOTULENSI &amp; KEPUTUSAN RAPAT</div>
 
       <table class="meta">
-        <tr><td width="195"><strong>Hari / Tanggal</strong></td><td width="15">:</td><td>${esc(hariTanggal)}</td></tr>
-        <tr><td><strong>Petugas Piket</strong></td><td>:</td><td>${esc(piketItem.petugas)}</td></tr>
-        <tr><td><strong>Jumlah Siswa Terlambat</strong></td><td>:</td><td>${esc(piketItem.keterlambatan ?? 0)} Siswa</td></tr>
-        <tr><td><strong>Guru Terlambat</strong></td><td>:</td><td>${esc(guruTerlambatStr)}</td></tr>
-        <tr><td><strong>Guru Tidak Masuk</strong></td><td>:</td><td>${esc(guruTidakMasukStr)}</td></tr>
+        <tr><td width="170"><strong>Agenda Rapat</strong></td><td width="15">:</td><td>${esc(rapatItem.judul)}</td></tr>
+        <tr><td><strong>Tanggal Rapat</strong></td><td>:</td><td>${esc(tglClean)}</td></tr>
+        <tr><td><strong>Pimpinan Rapat</strong></td><td>:</td><td>${esc(rapatItem.pimpinan || 'Kepala SMK Plus An-Nuur')}</td></tr>
+        <tr><td><strong>Dicatat Oleh</strong></td><td>:</td><td>${esc(rapatItem.pencatat || 'Pimpinan / Admin Sekolah')}</td></tr>
       </table>
 
-      <p><strong>Catatan Kejadian &amp; Penanganan Piket:</strong></p>
-      <div class="box-catatan">${isiCatatan}</div>
+      <p><strong>Keputusan / Tindak Lanjut Rapat:</strong></p>
+      <div class="box-notulensi">${isiKeputusan}</div>
 
       <table class="ttd">
         <tr>
-          <td>Mengetahui,<br/>Kepala Sekolah<br/><br/><br/><br/><u>Hj. Siti Muzdalifah, S.Pd.I</u></td>
-          <td>Sukarame, ${esc(tglClean || piketItem.hari || '')}<br/>Petugas Piket Harian<br/><br/><br/><br/><u>${esc(piketItem.petugas)}</u></td>
+          <td>Notulis / Pencatat,<br/><br/><br/><br/><u>${esc(rapatItem.pencatat || 'Wakasek / Admin')}</u></td>
+          <td>Sukarame, ${esc(tglClean)}<br/>Pimpinan Rapat<br/><br/><br/><br/><u>${esc(rapatItem.pimpinan || 'Kepala SMK Plus An-Nuur')}</u></td>
         </tr>
       </table>
     </body>
@@ -213,237 +174,125 @@ function downloadPiketWord(piketItem) {
   const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
-  const safeHari = String(piketItem.hari || 'Piket').replace(/[^a-zA-Z0-9_-]+/g, '_');
-  const safeTgl = String(tglClean || new Date().toISOString().slice(0, 10)).replace(/[^0-9-]/g, '');
+  const safeJudul = String(rapatItem.judul || 'Rapat').replace(/[^a-zA-Z0-9_-]+/g, '_').slice(0, 40);
+  const safeTgl = String(tglClean || 'Tanggal').replace(/[^0-9-]/g, '');
   a.href = url;
-  a.download = `Laporan_Piket_${safeHari}_${safeTgl}.doc`;
+  a.download = `Notulensi_${safeJudul}_${safeTgl}.doc`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
 }
 
-// Komponen multi-pilih guru dengan kotak pencarian & badge penghitung
-function renderMultiSelectGuruBox({ boxId, nameAttr, semuaGuru, selectedSet, accentColor }) {
-  const escAttr = (s) => String(s).replace(/"/g, '&quot;');
-  return `
-    <div id="${boxId}" style="border:1px solid var(--glass-border);border-radius:10px;padding:8px;background:rgba(4,28,24,0.65);">
-      <input
-        type="text"
-        class="piket-guru-filter"
-        data-target="${boxId}"
-        placeholder="🔍 Ketik nama guru untuk menyaring..."
-        style="padding:6px 10px;font-size:0.78rem;margin-bottom:6px;"
-      />
-      <div style="max-height:132px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px;">
-        ${semuaGuru.map((nama) => {
-          const isChecked = selectedSet.has(nama.toLowerCase());
-          return `
-            <label
-              class="piket-guru-option"
-              data-nama="${escAttr(nama.toLowerCase())}"
-              style="
-                display:flex;
-                align-items:center;
-                gap:8px;
-                padding:5px 8px;
-                border-radius:8px;
-                cursor:pointer;
-                font-size:0.79rem;
-                background:${isChecked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'};
-                border:1px solid ${isChecked ? accentColor : 'transparent'};
-              "
-            >
-              <input
-                type="checkbox"
-                name="${nameAttr}"
-                value="${escAttr(nama)}"
-                ${isChecked ? 'checked' : ''}
-                style="width:auto;accent-color:${accentColor};cursor:pointer;"
-              />
-              <span style="line-height:1.25;">${nama}</span>
-            </label>
-          `;
-        }).join('')}
-      </div>
-    </div>
-  `;
-}
-
 export function render(container) {
   const s = getState();
-  const activeAccount = s.currentUser || s.user || { name: 'Petugas Piket', role: 'guru' };
-  const canViewAll = isAdminOrKepsek(activeAccount);
-  const allPiket = Array.isArray(s.piket) ? s.piket : [];
-
-  const visiblePiket = canViewAll
-    ? allPiket
-    : allPiket.filter((item) => isOwnPiketRecord(item, activeAccount));
-
+  const activeAccount = s.currentUser || s.user || { name: 'Guru', role: 'guru' };
+  const isAuthorized = canManageRapat(activeAccount);
+  const disabledAttr = isAuthorized ? '' : 'disabled';
+  const daftarRapat = Array.isArray(s.rapat) ? s.rapat : [];
   const todayIso = new Date().toISOString().slice(0, 10);
-  const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
-  const hariKeyUpper = typeof JadwalData.getNamaHariSekarang === 'function'
-    ? JadwalData.getNamaHariSekarang(new Date())
-    : 'SENIN';
-
-  const semuaGuru = ambilDaftarSemuaGuru();
-
-  // Default petugas piket terpilih: akun yang login + rekan tim piket jadwal hari ini
-  const defaultPetugasSet = new Set();
-  const accNameClean = String(activeAccount.name || '').trim();
-  if (accNameClean) defaultPetugasSet.add(accNameClean.toLowerCase());
-
-  const jadwalPiketHariIni = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariKeyUpper]) || [];
-  jadwalPiketHariIni.forEach((namaPiket) => {
-    if (namaPiket) defaultPetugasSet.add(namaPiket.trim().toLowerCase());
-  });
 
   container.innerHTML = `
     <div class="module-grid-2">
-      <!-- FORM INPUT KEJADIAN PIKET HARIAN -->
-      <form id="form-piket" class="sub-card">
+      <!-- FORM CATAT NOTULENSI RAPAT (KHUSUS ADMIN, KEPSEK, WAKASEK) -->
+      <form id="form-rapat" class="sub-card">
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
-          <h3 style="font-size:1rem;">Input Kejadian Piket Harian</h3>
-          <span class="tag-emerald">📅 ${hariIni}, ${todayIso}</span>
+          <h3 style="font-size:1rem;">Catat Notulensi Rapat</h3>
+          ${isAuthorized
+            ? '<span class="tag-emerald">🔓 Akses Pimpinan / Admin</span>'
+            : '<span class="tag-amber">🔒 Mode Baca Saja (Guru)</span>'}
         </div>
 
-        <!-- MULTI-PILIH PETUGAS PIKET -->
-        <div class="form-group">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <label style="margin:0;">Petugas Piket Hari Ini (Bisa Pilih Beberapa Guru)</label>
-            <span class="tag-emerald" id="badge-count-petugas">${defaultPetugasSet.size} Dipilih</span>
+        ${!isAuthorized ? `
+          <div class="sub-card" style="margin-bottom:12px;border-color:rgba(251,191,36,0.45);background:rgba(245,158,11,0.10);">
+            <strong style="color:var(--accent-secondary);font-size:0.84rem;">⛔ Akses Pengisian Terbatas</strong>
+            <p class="text-muted" style="font-size:0.8rem;margin-top:4px;line-height:1.45;">
+              Pengisian dan penghapusan notulensi rapat hanya dapat dilakukan oleh <strong>Kepala Sekolah</strong>, <strong>Wakasek</strong>, atau <strong>Administrator</strong>. Anda tetap dapat membaca dan mengunduh hasil keputusan rapat di panel sebelah.
+            </p>
           </div>
-          ${renderMultiSelectGuruBox({
-            boxId: 'box-petugas-piket',
-            nameAttr: 'petugasList',
-            semuaGuru,
-            selectedSet: defaultPetugasSet,
-            accentColor: '#10b981'
-          })}
-          <small class="text-muted" style="font-size:0.72rem;">
-            Centang seluruh guru yang bertugas piket bersama hari ini.
-          </small>
-        </div>
+        ` : ''}
 
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div style="display:grid;grid-template-columns:2fr 1fr;gap:10px;">
           <div class="form-group">
-            <label>Tanggal Piket</label>
-            <input type="date" name="tanggal" value="${todayIso}" required />
+            <label>Agenda Rapat</label>
+            <input type="text" name="judul" placeholder="Contoh: Rapat Koordinasi PAS Ganjil" ${disabledAttr} required />
           </div>
           <div class="form-group">
-            <label>Jumlah Siswa Terlambat</label>
-            <input type="number" name="keterlambatan" value="0" min="0" required />
+            <label>Tanggal Rapat</label>
+            <input type="date" name="tanggal" value="${todayIso}" ${disabledAttr} required />
           </div>
         </div>
 
-        <!-- MULTI-PILIH GURU TERLAMBAT -->
         <div class="form-group">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <label style="margin:0;">Guru Terlambat (Bisa Pilih Beberapa)</label>
-            <span class="tag-amber" id="badge-count-terlambat">0 Guru</span>
-          </div>
-          ${renderMultiSelectGuruBox({
-            boxId: 'box-guru-terlambat',
-            nameAttr: 'guruTerlambatList',
-            semuaGuru,
-            selectedSet: new Set(),
-            accentColor: '#f59e0b'
-          })}
-        </div>
-
-        <!-- MULTI-PILIH GURU TIDAK MASUK -->
-        <div class="form-group">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <label style="margin:0;">Guru Tidak Masuk (Bisa Pilih Beberapa)</label>
-            <span class="tag-amber" id="badge-count-tidak-masuk" style="border-color:rgba(251,113,133,0.45);color:#fda4af;background:rgba(244,63,94,0.18);">0 Guru</span>
-          </div>
-          ${renderMultiSelectGuruBox({
-            boxId: 'box-guru-tidak-masuk',
-            nameAttr: 'guruTidakMasukList',
-            semuaGuru,
-            selectedSet: new Set(),
-            accentColor: '#fb7185'
-          })}
+          <label>Pimpinan Rapat</label>
+          <input type="text" name="pimpinan" value="Kepala SMK Plus An-Nuur" ${disabledAttr} required />
         </div>
 
         <div class="form-group">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
-            <label style="margin:0;">Catatan Kejadian</label>
+            <label style="margin:0;">Keputusan / Tindak Lanjut</label>
             <div>
-              <input type="file" id="input-import-word-piket" accept=".docx,.doc,.txt" style="display:none;" />
-              <button type="button" class="btn btn-outline btn-sm" id="btn-trigger-import-word-piket" style="padding:3px 10px;font-size:0.75rem;">
+              <input type="file" id="input-import-word-rapat" accept=".docx,.doc,.txt" style="display:none;" ${disabledAttr} />
+              <button type="button" class="btn btn-outline btn-sm" id="btn-trigger-import-word-rapat" ${disabledAttr} style="padding:3px 10px;font-size:0.75rem;">
                 📄 Import Word (.docx)
               </button>
             </div>
           </div>
-          <textarea name="kejadian" id="piket-textarea-kejadian" rows="4" placeholder="Ketik catatan kejadian harian, atau klik 'Import Word' jika laporan sudah disimpan di file Word..." required></textarea>
-          <small id="piket-word-status" class="text-muted" style="display:block;margin-top:4px;font-size:0.74rem;">
-            Bisa diketik langsung atau di-import dari file Word; hasilnya bisa diunduh dalam format Word.
+          <textarea name="notulensi" id="rapat-textarea-notulensi" rows="4" placeholder="Ketik poin keputusan & tindak lanjut rapat, atau klik 'Import Word' jika naskah sudah disimpan di Word..." ${disabledAttr} required></textarea>
+          <small id="rapat-word-status" class="text-muted" style="display:block;margin-top:4px;font-size:0.74rem;">
+            Bisa diketik langsung atau di-import dari file Word; hasilnya dapat diunduh kembali dalam format Word.
           </small>
         </div>
 
-        <button type="submit" class="btn btn-primary w-full">Catat Piket</button>
+        <button type="submit" class="btn btn-primary w-full" ${disabledAttr}>
+          ${isAuthorized ? 'Simpan Notulensi' : '🔒 Simpan Notulensi (Khusus Kepsek / Wakasek / Admin)'}
+        </button>
       </form>
 
-      <!-- TABEL BUKU KONTROL PIKET (PRIVAT PER AKUN + ADMIN + KEPSEK) -->
+      <!-- ARSIP RAPAT (NOTULENSI + DOWNLOAD WORD + SINKRON TODO + HAPUS) -->
       <div class="sub-card">
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;">
-          <h3 style="font-size:1rem;">Buku Kontrol Piket (${visiblePiket.length})</h3>
-          ${canViewAll
-            ? '<span class="tag-emerald">👁️ Semua Laporan (Admin / Kepsek)</span>'
-            : '<span class="tag-amber">🔒 Khusus Laporan Anda, Admin &amp; Kepsek</span>'}
-        </div>
-
+        <h3 style="margin-bottom:10px;font-size:1rem;">Arsip Rapat (${daftarRapat.length})</h3>
         <div style="overflow-x:auto;">
           <table class="data-table">
             <thead>
               <tr>
-                <th>Hari &amp; Tanggal</th>
-                <th>Petugas Piket</th>
-                <th>Siswa Terlambat</th>
-                <th>Guru Terlambat</th>
-                <th>Guru Tidak Masuk</th>
-                <th>Catatan</th>
-                <th>Download Word</th>
+                <th>Agenda &amp; Tanggal</th>
+                <th>Notulensi &amp; Download Word</th>
+                <th>Aksi</th>
               </tr>
             </thead>
             <tbody>
-              ${visiblePiket.length === 0
-                ? `<tr><td colspan="7" class="text-muted">Belum ada catatan kejadian piket untuk akun <strong>${activeAccount.name}</strong>.</td></tr>`
-                : visiblePiket.map((p, idx) => {
-                    const tglText = formatTanggalPiket(p.tanggal);
-                    const terlambatGuru = formatDaftarGuru(p.guruTerlambat);
-                    const tidakMasukGuru = formatDaftarGuru(p.guruTidakMasuk);
-                    return `
-                      <tr>
-                        <td style="white-space:nowrap;">
-                          <strong>${p.hari || '-'}</strong>
-                          ${tglText ? `<div class="text-muted" style="font-size:0.75rem;margin-top:2px;">📅 ${tglText}</div>` : ''}
-                        </td>
-                        <td style="min-width:150px;font-size:0.8rem;">${p.petugas || '-'}</td>
-                        <td style="white-space:nowrap;"><span class="tag-amber">${p.keterlambatan ?? 0} Siswa</span></td>
-                        <td style="min-width:140px;font-size:0.79rem;">
-                          ${terlambatGuru === '-'
-                            ? '<span class="text-muted">-</span>'
-                            : `<span style="color:#fbbf24;">${terlambatGuru}</span>`}
-                        </td>
-                        <td style="min-width:140px;font-size:0.79rem;">
-                          ${tidakMasukGuru === '-'
-                            ? '<span class="text-muted">-</span>'
-                            : `<span style="color:#fda4af;">${tidakMasukGuru}</span>`}
-                        </td>
-                        <td style="max-width:220px;">
-                          <div style="white-space:pre-line;font-size:0.82rem;">${p.kejadian || '-'}</div>
-                          ${p.sumberWord ? `<small style="color:#38bdf8;display:block;">📎 Sumber: ${p.sumberWord}</small>` : ''}
-                        </td>
-                        <td>
-                          <button type="button" class="btn btn-outline btn-sm btn-download-word-piket" data-pidx="${idx}" style="white-space:nowrap;padding:4px 10px;font-size:0.75rem;">
-                            📥 Download Word
+              ${daftarRapat.length === 0
+                ? '<tr><td colspan="3" class="text-muted">Belum ada arsip notulensi rapat tersimpan.</td></tr>'
+                : daftarRapat.map((r, idx) => `
+                  <tr>
+                    <td>
+                      <strong>${r.judul || '-'}</strong>
+                      <div class="text-muted" style="font-size:0.76rem;margin-top:2px;">
+                        ${formatTanggalRapat(r.tanggal)} • ${r.pimpinan || '-'}
+                      </div>
+                    </td>
+                    <td style="max-width:260px;">
+                      <div style="white-space:pre-line;font-size:0.82rem;margin-bottom:6px;">${r.notulensi || '-'}</div>
+                      ${r.sumberWord ? `<small style="color:#38bdf8;display:block;margin-bottom:4px;">📎 Sumber: ${r.sumberWord}</small>` : ''}
+                      <button type="button" class="btn btn-outline btn-sm btn-download-word-rapat" data-ridx="${idx}" style="padding:3px 10px;font-size:0.74rem;">
+                        📥 Download Word
+                      </button>
+                    </td>
+                    <td>
+                      ${isAuthorized ? `
+                        <div style="display:flex;flex-direction:column;gap:6px;">
+                          <button type="button" class="btn btn-outline btn-sm btn-rapat-todo" data-ridx="${idx}" style="white-space:nowrap;padding:4px 8px;font-size:0.74rem;">
+                            + Jadikan Todo
                           </button>
-                        </td>
-                      </tr>
-                    `;
-                  }).join('')}
+                          <button type="button" class="btn btn-outline btn-sm btn-hapus-rapat" data-ridx="${idx}" style="white-space:nowrap;padding:4px 8px;font-size:0.74rem;color:#fb7185;border-color:rgba(251,113,133,0.45);">
+                            🗑️ Hapus
+                          </button>
+                        </div>
+                      ` : `<span class="badge-pill" style="font-size:0.72rem;">Arsip Publik</span>`}
+                    </td>
+                  </tr>
+                `).join('')}
             </tbody>
           </table>
         </div>
@@ -451,57 +300,14 @@ export function render(container) {
     </div>
   `;
 
-  // Filter pencarian cepat pada tiap kotak multi-pilih guru
-  container.querySelectorAll('.piket-guru-filter').forEach((inputEl) => {
-    inputEl.addEventListener('input', () => {
-      const targetBox = container.querySelector(`#${inputEl.dataset.target}`);
-      if (!targetBox) return;
-      const keyword = inputEl.value.trim().toLowerCase();
-      targetBox.querySelectorAll('.piket-guru-option').forEach((labelEl) => {
-        const nama = labelEl.dataset.nama || '';
-        labelEl.style.display = !keyword || nama.includes(keyword) ? 'flex' : 'none';
-      });
-    });
-  });
-
-  // Update visual highlight & badge penghitung saat checkbox guru dicentang/dilepas
-  function syncMultiBoxUI(boxId, badgeId, suffixText, accentColor) {
-    const box = container.querySelector(`#${boxId}`);
-    const badge = container.querySelector(`#${badgeId}`);
-    if (!box) return;
-    let count = 0;
-    box.querySelectorAll('.piket-guru-option').forEach((labelEl) => {
-      const cb = labelEl.querySelector('input[type="checkbox"]');
-      const checked = Boolean(cb && cb.checked);
-      if (checked) count += 1;
-      labelEl.style.background = checked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)';
-      labelEl.style.borderColor = checked ? accentColor : 'transparent';
-    });
-    if (badge) badge.textContent = `${count} ${suffixText}`;
-  }
-
-  const multiConfigs = [
-    { boxId: 'box-petugas-piket', badgeId: 'badge-count-petugas', suffix: 'Dipilih', color: '#10b981' },
-    { boxId: 'box-guru-terlambat', badgeId: 'badge-count-terlambat', suffix: 'Guru', color: '#f59e0b' },
-    { boxId: 'box-guru-tidak-masuk', badgeId: 'badge-count-tidak-masuk', suffix: 'Guru', color: '#fb7185' }
-  ];
-
-  multiConfigs.forEach((cfg) => {
-    const box = container.querySelector(`#${cfg.boxId}`);
-    if (box) {
-      box.addEventListener('change', () => syncMultiBoxUI(cfg.boxId, cfg.badgeId, cfg.suffix, cfg.color));
-      syncMultiBoxUI(cfg.boxId, cfg.badgeId, cfg.suffix, cfg.color);
-    }
-  });
-
-  // Event Import Word ke Catatan Kejadian
+  // Event Import Word ke Keputusan / Tindak Lanjut
   let importedWordName = '';
-  const btnImport = container.querySelector('#btn-trigger-import-word-piket');
-  const fileInput = container.querySelector('#input-import-word-piket');
-  const textareaKejadian = container.querySelector('#piket-textarea-kejadian');
-  const statusEl = container.querySelector('#piket-word-status');
+  const btnImport = container.querySelector('#btn-trigger-import-word-rapat');
+  const fileInput = container.querySelector('#input-import-word-rapat');
+  const textareaNotulensi = container.querySelector('#rapat-textarea-notulensi');
+  const statusEl = container.querySelector('#rapat-word-status');
 
-  if (btnImport && fileInput && textareaKejadian) {
+  if (btnImport && fileInput && textareaNotulensi && isAuthorized) {
     btnImport.onclick = () => fileInput.click();
     fileInput.onchange = async (e) => {
       const file = e.target.files?.[0];
@@ -510,18 +316,18 @@ export function render(container) {
       try {
         const text = await bacaTeksDariFileWord(file);
         if (text && text.trim().length > 0) {
-          textareaKejadian.value = text.trim();
+          textareaNotulensi.value = text.trim();
           importedWordName = file.name;
           if (statusEl) {
             statusEl.style.color = '#34d399';
-            statusEl.textContent = `✅ Berhasil import catatan piket dari "${file.name}"`;
+            statusEl.textContent = `✅ Berhasil import keputusan rapat dari "${file.name}"`;
           }
         } else if (statusEl) {
           statusEl.style.color = '#fbbf24';
-          statusEl.textContent = `⚠️ File "${file.name}" kosong atau terenkripsi. Silakan ketik catatan secara manual.`;
+          statusEl.textContent = `⚠️ File "${file.name}" kosong atau terenkripsi. Silakan ketik keputusan secara manual.`;
         }
       } catch (err) {
-        console.warn('Gagal import Word piket:', err);
+        console.warn('Gagal import Word rapat:', err);
         if (statusEl) {
           statusEl.style.color = '#fb7185';
           statusEl.textContent = '❌ Gagal membaca file Word. Pastikan format .docx atau ketik manual.';
@@ -530,52 +336,80 @@ export function render(container) {
     };
   }
 
-  // Event Download Word per baris Buku Kontrol Piket
-  container.querySelectorAll('.btn-download-word-piket').forEach((btn) => {
+  // Event Download Word per baris Arsip Rapat
+  container.querySelectorAll('.btn-download-word-rapat').forEach((btn) => {
     btn.onclick = () => {
-      const item = visiblePiket[Number(btn.dataset.pidx)];
-      if (item) downloadPiketWord(item);
+      const item = daftarRapat[Number(btn.dataset.ridx)];
+      if (item) downloadNotulensiWord(item);
     };
   });
 
-  // Event Simpan Catatan Piket
-  const form = container.querySelector('#form-piket');
+  // Event + Jadikan Todo (khusus Kepsek / Wakasek / Admin)
+  container.querySelectorAll('.btn-rapat-todo').forEach((btn) => {
+    btn.onclick = () => {
+      if (!isAuthorized) return;
+      const item = daftarRapat[Number(btn.dataset.ridx)];
+      if (!item) return;
+      updateState((st) => {
+        if (!Array.isArray(st.todoDivisi)) st.todoDivisi = [];
+        st.todoDivisi.unshift({
+          id: Date.now(),
+          tugas: `[Rapat: ${item.judul}] ${item.notulensi}`,
+          prioritas: 'Tinggi',
+          selesai: false
+        });
+      }, `Keputusan "${item.judul}" ditambahkan ke Todo Divisi`);
+    };
+  });
+
+  // Event Hapus Arsip Rapat (khusus Kepsek / Wakasek / Admin)
+  container.querySelectorAll('.btn-hapus-rapat').forEach((btn) => {
+    btn.onclick = () => {
+      if (!isAuthorized) {
+        alert('Akses ditolak: Hanya Kepala Sekolah, Wakasek, atau Admin yang dapat menghapus arsip rapat.');
+        return;
+      }
+      const idx = Number(btn.dataset.ridx);
+      const item = daftarRapat[idx];
+      if (!item) return;
+
+      const konfirmasi = confirm(`Hapus arsip rapat "${item.judul || 'Tanpa Judul'}" (${formatTanggalRapat(item.tanggal)})?`);
+      if (!konfirmasi) return;
+
+      updateState((st) => {
+        if (!Array.isArray(st.rapat)) st.rapat = [];
+        if (item.id !== undefined && item.id !== null) {
+          st.rapat = st.rapat.filter((r, i) => !(String(r.id) === String(item.id) && i === idx));
+        } else {
+          st.rapat.splice(idx, 1);
+        }
+      }, `Arsip rapat "${item.judul}" berhasil dihapus`);
+      render(container);
+    };
+  });
+
+  // Event Simpan Notulensi Rapat
+  const form = container.querySelector('#form-rapat');
   if (form) {
     form.onsubmit = (e) => {
       e.preventDefault();
-      const fd = new FormData(e.target);
-      const tglInput = String(fd.get('tanggal') || todayIso);
-      const namaHari = tglInput
-        ? new Date(`${tglInput}T08:00:00`).toLocaleDateString('id-ID', { weekday: 'long' })
-        : hariIni;
-
-      const selectedPetugas = fd.getAll('petugasList').map((v) => String(v).trim()).filter(Boolean);
-      const selectedTerlambat = fd.getAll('guruTerlambatList').map((v) => String(v).trim()).filter(Boolean);
-      const selectedTidakMasuk = fd.getAll('guruTidakMasukList').map((v) => String(v).trim()).filter(Boolean);
-
-      if (selectedPetugas.length === 0) {
-        alert('Pilih minimal 1 Petugas Piket yang bertugas hari ini.');
+      if (!isAuthorized) {
+        alert('Akses ditolak: Hanya Kepala Sekolah, Wakasek, atau Admin yang dapat mencatat notulensi rapat.');
         return;
       }
-
+      const fd = new FormData(e.target);
       updateState((st) => {
-        if (!Array.isArray(st.piket)) st.piket = [];
-        st.piket.unshift({
+        if (!Array.isArray(st.rapat)) st.rapat = [];
+        st.rapat.unshift({
           id: Date.now(),
-          hari: namaHari,
-          tanggal: tglInput,
-          petugas: selectedPetugas.join(', '),
-          petugasList: selectedPetugas,
-          petugasUsername: activeAccount.username || '',
-          keterlambatan: Number(fd.get('keterlambatan') || 0),
-          guruTerlambat: selectedTerlambat.join(', '),
-          guruTerlambatList: selectedTerlambat,
-          guruTidakMasuk: selectedTidakMasuk.join(', '),
-          guruTidakMasukList: selectedTidakMasuk,
-          kejadian: fd.get('kejadian'),
+          judul: fd.get('judul'),
+          tanggal: fd.get('tanggal') || todayIso,
+          pimpinan: fd.get('pimpinan'),
+          pencatat: activeAccount.name,
+          notulensi: fd.get('notulensi'),
           sumberWord: importedWordName || ''
         });
-      }, `Catatan piket (${namaHari}, ${tglInput}) tersimpan`);
+      }, 'Notulensi rapat tersimpan & siap diunduh ke Word');
       render(container);
     };
   }

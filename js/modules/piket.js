@@ -1,4 +1,5 @@
 import { getState, updateState, isAdmin } from '../store.js?v=20';
+import * as JadwalData from '../jadwal-data.js?v=20';
 
 export const meta = {
   id: 'piket',
@@ -21,7 +22,7 @@ function isAdminOrKepsek(account) {
   return false;
 }
 
-// Cek apakah record piket milik akun yang sedang login
+// Cek apakah record piket milik akun yang sedang login (baik sebagai penginput maupun anggota tim petugas piket)
 function isOwnPiketRecord(record, account) {
   if (!record || !account) return false;
 
@@ -31,7 +32,7 @@ function isOwnPiketRecord(record, account) {
 
   const accName = String(account.name || account.nama || '').trim().toLowerCase();
   const recName = String(record.petugas || '').trim().toLowerCase();
-  if (accName && recName && accName === recName) return true;
+  if (accName && recName && (accName === recName || recName.includes(accName))) return true;
 
   return false;
 }
@@ -41,6 +42,27 @@ function formatTanggalPiket(rawTgl) {
   if (!str) return '';
   if (str.includes('T')) return str.slice(0, 10);
   return str;
+}
+
+function formatDaftarGuru(val) {
+  if (Array.isArray(val)) {
+    const clean = val.map((v) => String(v || '').trim()).filter(Boolean);
+    return clean.length > 0 ? clean.join(', ') : '-';
+  }
+  const str = String(val || '').trim();
+  return str || '-';
+}
+
+function ambilDaftarSemuaGuru() {
+  const dariMaster = Array.isArray(JadwalData.MASTER_GURU)
+    ? JadwalData.MASTER_GURU.map((g) => String(g.nama || '').trim()).filter(Boolean)
+    : [];
+  const s = getState();
+  const dariPegawai = Array.isArray(s.dataPegawai)
+    ? s.dataPegawai.map((p) => String(p.nama || '').trim()).filter(Boolean)
+    : [];
+  const unik = Array.from(new Set([...dariMaster, ...dariPegawai]));
+  return unik.length > 0 ? unik : ['A. Rahman Setia Nugraha, S.Pd'];
 }
 
 // Ekstrak teks dari file Word (.docx / .doc / .txt) langsung di browser
@@ -53,7 +75,6 @@ async function bacaTeksDariFileWord(file) {
   const buffer = await file.arrayBuffer();
   const bytes = new Uint8Array(buffer);
 
-  // Format .docx modern (ZIP signature PK 0x50 0x4B)
   if (bytes[0] === 0x50 && bytes[1] === 0x4b && typeof DecompressionStream !== 'undefined') {
     const xmlText = await ekstrakDocumentXmlDariDocx(bytes);
     if (xmlText) {
@@ -70,7 +91,6 @@ async function bacaTeksDariFileWord(file) {
     }
   }
 
-  // Fallback untuk file .doc berbasis HTML/XML atau binary lama
   const rawDecoder = new TextDecoder('utf-8', { fatal: false }).decode(bytes);
   if (rawDecoder.includes('<html') || rawDecoder.includes('<w:t')) {
     const tmp = document.createElement('div');
@@ -139,6 +159,8 @@ function downloadPiketWord(piketItem) {
   const tglClean = formatTanggalPiket(piketItem.tanggal);
   const isiCatatan = esc(piketItem.kejadian || '').replace(/\n/g, '<br/>');
   const hariTanggal = tglClean ? `${piketItem.hari || '-'}, ${tglClean}` : (piketItem.hari || '-');
+  const guruTerlambatStr = formatDaftarGuru(piketItem.guruTerlambat);
+  const guruTidakMasukStr = formatDaftarGuru(piketItem.guruTidakMasuk);
 
   const docHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -168,9 +190,11 @@ function downloadPiketWord(piketItem) {
       <div class="judul">LAPORAN PIKET HARIAN SEKOLAH</div>
 
       <table class="meta">
-        <tr><td width="190"><strong>Hari / Tanggal</strong></td><td width="15">:</td><td>${esc(hariTanggal)}</td></tr>
+        <tr><td width="195"><strong>Hari / Tanggal</strong></td><td width="15">:</td><td>${esc(hariTanggal)}</td></tr>
         <tr><td><strong>Petugas Piket</strong></td><td>:</td><td>${esc(piketItem.petugas)}</td></tr>
         <tr><td><strong>Jumlah Siswa Terlambat</strong></td><td>:</td><td>${esc(piketItem.keterlambatan ?? 0)} Siswa</td></tr>
+        <tr><td><strong>Guru Terlambat</strong></td><td>:</td><td>${esc(guruTerlambatStr)}</td></tr>
+        <tr><td><strong>Guru Tidak Masuk</strong></td><td>:</td><td>${esc(guruTidakMasukStr)}</td></tr>
       </table>
 
       <p><strong>Catatan Kejadian &amp; Penanganan Piket:</strong></p>
@@ -199,21 +223,80 @@ function downloadPiketWord(piketItem) {
   URL.revokeObjectURL(url);
 }
 
+// Komponen multi-pilih guru dengan kotak pencarian & badge penghitung
+function renderMultiSelectGuruBox({ boxId, nameAttr, semuaGuru, selectedSet, accentColor }) {
+  const escAttr = (s) => String(s).replace(/"/g, '&quot;');
+  return `
+    <div id="${boxId}" style="border:1px solid var(--glass-border);border-radius:10px;padding:8px;background:rgba(4,28,24,0.65);">
+      <input
+        type="text"
+        class="piket-guru-filter"
+        data-target="${boxId}"
+        placeholder="🔍 Ketik nama guru untuk menyaring..."
+        style="padding:6px 10px;font-size:0.78rem;margin-bottom:6px;"
+      />
+      <div style="max-height:132px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px;">
+        ${semuaGuru.map((nama) => {
+          const isChecked = selectedSet.has(nama.toLowerCase());
+          return `
+            <label
+              class="piket-guru-option"
+              data-nama="${escAttr(nama.toLowerCase())}"
+              style="
+                display:flex;
+                align-items:center;
+                gap:8px;
+                padding:5px 8px;
+                border-radius:8px;
+                cursor:pointer;
+                font-size:0.79rem;
+                background:${isChecked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'};
+                border:1px solid ${isChecked ? accentColor : 'transparent'};
+              "
+            >
+              <input
+                type="checkbox"
+                name="${nameAttr}"
+                value="${escAttr(nama)}"
+                ${isChecked ? 'checked' : ''}
+                style="width:auto;accent-color:${accentColor};cursor:pointer;"
+              />
+              <span style="line-height:1.25;">${nama}</span>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    </div>
+  `;
+}
+
 export function render(container) {
   const s = getState();
   const activeAccount = s.currentUser || s.user || { name: 'Petugas Piket', role: 'guru' };
   const canViewAll = isAdminOrKepsek(activeAccount);
   const allPiket = Array.isArray(s.piket) ? s.piket : [];
 
-  // Filter visibilitas:
-  // - Admin & Kepala Sekolah melihat semua catatan piket
-  // - Akun lain (termasuk Guru / Wakasek) hanya melihat catatan piket yang diinput oleh akunnya sendiri
   const visiblePiket = canViewAll
     ? allPiket
     : allPiket.filter((item) => isOwnPiketRecord(item, activeAccount));
 
   const todayIso = new Date().toISOString().slice(0, 10);
   const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+  const hariKeyUpper = typeof JadwalData.getNamaHariSekarang === 'function'
+    ? JadwalData.getNamaHariSekarang(new Date())
+    : 'SENIN';
+
+  const semuaGuru = ambilDaftarSemuaGuru();
+
+  // Default petugas piket terpilih: akun yang login + rekan tim piket jadwal hari ini
+  const defaultPetugasSet = new Set();
+  const accNameClean = String(activeAccount.name || '').trim();
+  if (accNameClean) defaultPetugasSet.add(accNameClean.toLowerCase());
+
+  const jadwalPiketHariIni = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariKeyUpper]) || [];
+  jadwalPiketHariIni.forEach((namaPiket) => {
+    if (namaPiket) defaultPetugasSet.add(namaPiket.trim().toLowerCase());
+  });
 
   container.innerHTML = `
     <div class="module-grid-2">
@@ -224,9 +307,22 @@ export function render(container) {
           <span class="tag-emerald">📅 ${hariIni}, ${todayIso}</span>
         </div>
 
+        <!-- MULTI-PILIH PETUGAS PIKET -->
         <div class="form-group">
-          <label>Petugas Piket</label>
-          <input type="text" name="petugas" value="${activeAccount.name}" readonly required />
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <label style="margin:0;">Petugas Piket Hari Ini (Bisa Pilih Beberapa Guru)</label>
+            <span class="tag-emerald" id="badge-count-petugas">${defaultPetugasSet.size} Dipilih</span>
+          </div>
+          ${renderMultiSelectGuruBox({
+            boxId: 'box-petugas-piket',
+            nameAttr: 'petugasList',
+            semuaGuru,
+            selectedSet: defaultPetugasSet,
+            accentColor: '#10b981'
+          })}
+          <small class="text-muted" style="font-size:0.72rem;">
+            Centang seluruh guru yang bertugas piket bersama hari ini.
+          </small>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
@@ -238,6 +334,36 @@ export function render(container) {
             <label>Jumlah Siswa Terlambat</label>
             <input type="number" name="keterlambatan" value="0" min="0" required />
           </div>
+        </div>
+
+        <!-- MULTI-PILIH GURU TERLAMBAT -->
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <label style="margin:0;">Guru Terlambat (Bisa Pilih Beberapa)</label>
+            <span class="tag-amber" id="badge-count-terlambat">0 Guru</span>
+          </div>
+          ${renderMultiSelectGuruBox({
+            boxId: 'box-guru-terlambat',
+            nameAttr: 'guruTerlambatList',
+            semuaGuru,
+            selectedSet: new Set(),
+            accentColor: '#f59e0b'
+          })}
+        </div>
+
+        <!-- MULTI-PILIH GURU TIDAK MASUK -->
+        <div class="form-group">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+            <label style="margin:0;">Guru Tidak Masuk (Bisa Pilih Beberapa)</label>
+            <span class="tag-amber" id="badge-count-tidak-masuk" style="border-color:rgba(251,113,133,0.45);color:#fda4af;background:rgba(244,63,94,0.18);">0 Guru</span>
+          </div>
+          ${renderMultiSelectGuruBox({
+            boxId: 'box-guru-tidak-masuk',
+            nameAttr: 'guruTidakMasukList',
+            semuaGuru,
+            selectedSet: new Set(),
+            accentColor: '#fb7185'
+          })}
         </div>
 
         <div class="form-group">
@@ -273,26 +399,40 @@ export function render(container) {
             <thead>
               <tr>
                 <th>Hari &amp; Tanggal</th>
-                <th>Petugas</th>
-                <th>Terlambat</th>
+                <th>Petugas Piket</th>
+                <th>Siswa Terlambat</th>
+                <th>Guru Terlambat</th>
+                <th>Guru Tidak Masuk</th>
                 <th>Catatan</th>
                 <th>Download Word</th>
               </tr>
             </thead>
             <tbody>
               ${visiblePiket.length === 0
-                ? `<tr><td colspan="5" class="text-muted">Belum ada catatan kejadian piket untuk akun <strong>${activeAccount.name}</strong>.</td></tr>`
+                ? `<tr><td colspan="7" class="text-muted">Belum ada catatan kejadian piket untuk akun <strong>${activeAccount.name}</strong>.</td></tr>`
                 : visiblePiket.map((p, idx) => {
                     const tglText = formatTanggalPiket(p.tanggal);
+                    const terlambatGuru = formatDaftarGuru(p.guruTerlambat);
+                    const tidakMasukGuru = formatDaftarGuru(p.guruTidakMasuk);
                     return `
                       <tr>
                         <td style="white-space:nowrap;">
                           <strong>${p.hari || '-'}</strong>
                           ${tglText ? `<div class="text-muted" style="font-size:0.75rem;margin-top:2px;">📅 ${tglText}</div>` : ''}
                         </td>
-                        <td>${p.petugas || '-'}</td>
-                        <td><span class="tag-amber">${p.keterlambatan ?? 0} Siswa</span></td>
-                        <td style="max-width:240px;">
+                        <td style="min-width:150px;font-size:0.8rem;">${p.petugas || '-'}</td>
+                        <td style="white-space:nowrap;"><span class="tag-amber">${p.keterlambatan ?? 0} Siswa</span></td>
+                        <td style="min-width:140px;font-size:0.79rem;">
+                          ${terlambatGuru === '-'
+                            ? '<span class="text-muted">-</span>'
+                            : `<span style="color:#fbbf24;">${terlambatGuru}</span>`}
+                        </td>
+                        <td style="min-width:140px;font-size:0.79rem;">
+                          ${tidakMasukGuru === '-'
+                            ? '<span class="text-muted">-</span>'
+                            : `<span style="color:#fda4af;">${tidakMasukGuru}</span>`}
+                        </td>
+                        <td style="max-width:220px;">
                           <div style="white-space:pre-line;font-size:0.82rem;">${p.kejadian || '-'}</div>
                           ${p.sumberWord ? `<small style="color:#38bdf8;display:block;">📎 Sumber: ${p.sumberWord}</small>` : ''}
                         </td>
@@ -310,6 +450,49 @@ export function render(container) {
       </div>
     </div>
   `;
+
+  // Filter pencarian cepat pada tiap kotak multi-pilih guru
+  container.querySelectorAll('.piket-guru-filter').forEach((inputEl) => {
+    inputEl.addEventListener('input', () => {
+      const targetBox = container.querySelector(`#${inputEl.dataset.target}`);
+      if (!targetBox) return;
+      const keyword = inputEl.value.trim().toLowerCase();
+      targetBox.querySelectorAll('.piket-guru-option').forEach((labelEl) => {
+        const nama = labelEl.dataset.nama || '';
+        labelEl.style.display = !keyword || nama.includes(keyword) ? 'flex' : 'none';
+      });
+    });
+  });
+
+  // Update visual highlight & badge penghitung saat checkbox guru dicentang/dilepas
+  function syncMultiBoxUI(boxId, badgeId, suffixText, accentColor) {
+    const box = container.querySelector(`#${boxId}`);
+    const badge = container.querySelector(`#${badgeId}`);
+    if (!box) return;
+    let count = 0;
+    box.querySelectorAll('.piket-guru-option').forEach((labelEl) => {
+      const cb = labelEl.querySelector('input[type="checkbox"]');
+      const checked = Boolean(cb && cb.checked);
+      if (checked) count += 1;
+      labelEl.style.background = checked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)';
+      labelEl.style.borderColor = checked ? accentColor : 'transparent';
+    });
+    if (badge) badge.textContent = `${count} ${suffixText}`;
+  }
+
+  const multiConfigs = [
+    { boxId: 'box-petugas-piket', badgeId: 'badge-count-petugas', suffix: 'Dipilih', color: '#10b981' },
+    { boxId: 'box-guru-terlambat', badgeId: 'badge-count-terlambat', suffix: 'Guru', color: '#f59e0b' },
+    { boxId: 'box-guru-tidak-masuk', badgeId: 'badge-count-tidak-masuk', suffix: 'Guru', color: '#fb7185' }
+  ];
+
+  multiConfigs.forEach((cfg) => {
+    const box = container.querySelector(`#${cfg.boxId}`);
+    if (box) {
+      box.addEventListener('change', () => syncMultiBoxUI(cfg.boxId, cfg.badgeId, cfg.suffix, cfg.color));
+      syncMultiBoxUI(cfg.boxId, cfg.badgeId, cfg.suffix, cfg.color);
+    }
+  });
 
   // Event Import Word ke Catatan Kejadian
   let importedWordName = '';
@@ -355,7 +538,7 @@ export function render(container) {
     };
   });
 
-  // Event Simpan Catatan Piket (menyimpan hari, tanggal, nama petugas, dan username akun penginput)
+  // Event Simpan Catatan Piket
   const form = container.querySelector('#form-piket');
   if (form) {
     form.onsubmit = (e) => {
@@ -366,15 +549,29 @@ export function render(container) {
         ? new Date(`${tglInput}T08:00:00`).toLocaleDateString('id-ID', { weekday: 'long' })
         : hariIni;
 
+      const selectedPetugas = fd.getAll('petugasList').map((v) => String(v).trim()).filter(Boolean);
+      const selectedTerlambat = fd.getAll('guruTerlambatList').map((v) => String(v).trim()).filter(Boolean);
+      const selectedTidakMasuk = fd.getAll('guruTidakMasukList').map((v) => String(v).trim()).filter(Boolean);
+
+      if (selectedPetugas.length === 0) {
+        alert('Pilih minimal 1 Petugas Piket yang bertugas hari ini.');
+        return;
+      }
+
       updateState((st) => {
         if (!Array.isArray(st.piket)) st.piket = [];
         st.piket.unshift({
           id: Date.now(),
           hari: namaHari,
           tanggal: tglInput,
-          petugas: activeAccount.name,
+          petugas: selectedPetugas.join(', '),
+          petugasList: selectedPetugas,
           petugasUsername: activeAccount.username || '',
           keterlambatan: Number(fd.get('keterlambatan') || 0),
+          guruTerlambat: selectedTerlambat.join(', '),
+          guruTerlambatList: selectedTerlambat,
+          guruTidakMasuk: selectedTidakMasuk.join(', '),
+          guruTidakMasukList: selectedTidakMasuk,
           kejadian: fd.get('kejadian'),
           sumberWord: importedWordName || ''
         });
