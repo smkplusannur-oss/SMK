@@ -1,6 +1,7 @@
 // =========================================================================
 // DATABASE MASTER JADWAL PELAJARAN, 33 GURU, 19 KELAS & PIKET HARIAN
 // SMK PLUS AN-NUUR — SEMESTER 1 TAHUN PELAJARAN 2026/2027
+// (Disinkronkan 100% dengan Tabel Master Guru & Jadwal Resmi Sekolah)
 // =========================================================================
 
 export const HARI_LIST = ['SENIN', 'SELASA', 'RABU', 'KAMIS', 'JUMAT', 'SABTU'];
@@ -13,183 +14,185 @@ export const DAFTAR_KELAS = [
 
 export const JAM_SLOT = {
   SENIN: [
-    { jam: 1, waktu: '07.15 - 07.55', kegiatan: 'UPACARA BENDERA' },
-    { jam: 2, waktu: '07.55 - 08.35' },
-    { jam: 3, waktu: '08.35 - 09.15' },
-    { jam: 4, waktu: '09.15 - 09.55' },
-    { jam: 5, waktu: '10.15 - 10.55' },
-    { jam: 6, waktu: '10.55 - 11.35' },
-    { jam: 7, waktu: '12.15 - 12.50' },
-    { jam: 8, waktu: '12.50 - 13.25' },
-    { jam: 9, waktu: '13.25 - 14.00' },
-    { jam: 10, waktu: '14.00 - 14.35' }
+    { jam: 1, waktu: '07.00 - 07.35', kegiatan: 'UPACARA BENDERA' },
+    { jam: 2, waktu: '07.35 - 08.10' },
+    { jam: 3, waktu: '08.10 - 08.45' },
+    { jam: 4, waktu: '08.45 - 09.20' },
+    { jam: 5, waktu: '09.40 - 10.15' },
+    { jam: 6, waktu: '10.15 - 10.50' },
+    { jam: 7, waktu: '10.50 - 11.25' },
+    { jam: 8, waktu: '11.25 - 12.00' },
+    { jam: 9, waktu: '12.30 - 13.05' },
+    { jam: 10, waktu: '13.05 - 13.40' }
   ],
   SELASA: [
-    { jam: 1, waktu: '07.15 - 07.55' },
-    { jam: 2, waktu: '07.55 - 08.35' },
-    { jam: 3, waktu: '08.35 - 09.15' },
-    { jam: 4, waktu: '09.15 - 09.55' },
-    { jam: 5, waktu: '10.15 - 10.55' },
-    { jam: 6, waktu: '10.55 - 11.35' },
-    { jam: 7, waktu: '12.15 - 12.50' },
-    { jam: 8, waktu: '12.50 - 13.25' },
-    { jam: 9, waktu: '13.25 - 14.00' },
-    { jam: 10, waktu: '14.00 - 14.35' }
+    { jam: 1, waktu: '07.00 - 07.35', kegiatan: 'CERAMAH UMUM' },
+    { jam: 2, waktu: '07.35 - 08.10', kegiatan: 'CERAMAH UMUM' },
+    { jam: 3, waktu: '08.10 - 08.45' },
+    { jam: 4, waktu: '08.45 - 09.20' },
+    { jam: 5, waktu: '09.40 - 10.15' },
+    { jam: 6, waktu: '10.15 - 10.50' },
+    { jam: 7, waktu: '10.50 - 11.25' },
+    { jam: 8, waktu: '11.25 - 12.00' },
+    { jam: 9, waktu: '12.30 - 13.05' },
+    { jam: 10, waktu: '13.05 - 13.40' }
   ],
   RABU: [
-    { jam: 1, waktu: '07.15 - 07.55' },
-    { jam: 2, waktu: '07.55 - 08.35' },
-    { jam: 3, waktu: '08.35 - 09.15' },
-    { jam: 4, waktu: '09.15 - 09.55' },
-    { jam: 5, waktu: '10.15 - 10.55' },
-    { jam: 6, waktu: '10.55 - 11.35' },
-    { jam: 7, waktu: '12.15 - 12.50' },
-    { jam: 8, waktu: '12.50 - 13.25' },
-    { jam: 9, waktu: '13.25 - 14.00' },
-    { jam: 10, waktu: '14.00 - 14.35' }
+    { jam: 1, waktu: '07.00 - 07.35' },
+    { jam: 2, waktu: '07.35 - 08.10' },
+    { jam: 3, waktu: '08.10 - 08.45' },
+    { jam: 4, waktu: '08.45 - 09.20' },
+    { jam: 5, waktu: '09.40 - 10.15' },
+    { jam: 6, waktu: '10.15 - 10.50' },
+    { jam: 7, waktu: '10.50 - 11.25' },
+    { jam: 8, waktu: '11.25 - 12.00' },
+    { jam: 9, waktu: '12.30 - 13.05' }
   ],
   KAMIS: [
-    { jam: 1, waktu: '07.15 - 07.55' },
-    { jam: 2, waktu: '07.55 - 08.35' },
-    { jam: 3, waktu: '08.35 - 09.15' },
-    { jam: 4, waktu: '09.15 - 09.55' },
-    { jam: 5, waktu: '10.15 - 10.55' },
-    { jam: 6, waktu: '10.55 - 11.35' },
-    { jam: 7, waktu: '12.15 - 12.50' },
-    { jam: 8, waktu: '12.50 - 13.25' },
-    { jam: 9, waktu: '13.25 - 14.00' },
-    { jam: 10, waktu: '14.00 - 14.35' }
+    { jam: 1, waktu: '07.00 - 07.35' },
+    { jam: 2, waktu: '07.35 - 08.10' },
+    { jam: 3, waktu: '08.10 - 08.45' },
+    { jam: 4, waktu: '08.45 - 09.20' },
+    { jam: 5, waktu: '09.40 - 10.15' },
+    { jam: 6, waktu: '10.15 - 10.50' },
+    { jam: 7, waktu: '10.50 - 11.25' },
+    { jam: 8, waktu: '11.25 - 12.00' },
+    { jam: 9, waktu: '12.30 - 13.05' }
   ],
   JUMAT: [
-    { jam: 1, waktu: '07.15 - 07.55', kegiatan: 'PEMBIASAAN SHOLAT DHUHA & TADARUS' },
-    { jam: 2, waktu: '07.55 - 08.35' },
-    { jam: 3, waktu: '08.35 - 09.15' },
-    { jam: 4, waktu: '09.15 - 09.55' },
-    { jam: 5, waktu: '10.15 - 10.55' },
-    { jam: 6, waktu: '10.55 - 11.35' }
+    { jam: 1, waktu: '07.00 - 07.35', kegiatan: 'PEMBIASAAN SHOLAT DHUHA' },
+    { jam: 2, waktu: '07.35 - 08.10' },
+    { jam: 3, waktu: '08.10 - 08.45' },
+    { jam: 4, waktu: '08.45 - 09.20' },
+    { jam: 5, waktu: '09.30 - 10.05' },
+    { jam: 6, waktu: '10.05 - 10.40' },
+    { jam: 7, waktu: '10.40 - 11.15' }
   ],
   SABTU: [
-    { jam: 1, waktu: '07.15 - 07.55', kegiatan: 'CERAMAH UMUM / KEAGAMAAN' },
-    { jam: 2, waktu: '07.55 - 08.35' },
-    { jam: 3, waktu: '08.35 - 09.15' },
-    { jam: 4, waktu: '09.15 - 09.55' },
-    { jam: 5, waktu: '10.15 - 10.55' },
-    { jam: 6, waktu: '10.55 - 11.35' },
-    { jam: 7, waktu: '12.15 - 12.50' },
-    { jam: 8, waktu: '12.50 - 13.25' }
+    { jam: 1, waktu: '07.00 - 07.35' },
+    { jam: 2, waktu: '07.35 - 08.10' },
+    { jam: 3, waktu: '08.10 - 08.45' },
+    { jam: 4, waktu: '08.45 - 09.20' },
+    { jam: 5, waktu: '09.40 - 10.15' },
+    { jam: 6, waktu: '10.15 - 10.50' },
+    { jam: 7, waktu: '10.50 - 11.25' },
+    { jam: 8, waktu: '11.25 - 12.00' },
+    { jam: 9, waktu: '12.30 - 13.05' }
   ]
 };
 
 export const MASTER_GURU = [
   { no: 1, nama: 'KH. Yusuf Bahar', jabatan: 'Pembina / Ceramah Umum', username: 'yusufbahar', kodeList: ['A'], mapel: { A: 'Ceramah Umum' } },
   { no: 2, nama: 'Hj. Siti Muzdalifah, S.Pd.I', jabatan: 'Kepala Sekolah', username: 'sitimuzdalifah', kodeList: ['B'], mapel: { B: 'Pendidikan Agama Islam' } },
-  { no: 3, nama: 'Lia Narliani, S.Sos', jabatan: 'Wakasek Hubungan Industri & Wali Kelas XI TKJ B', username: 'lianarliani', kodeList: ['C'], mapel: { C: 'Pendidikan Pancasila' } },
-  { no: 4, nama: 'Kiki, SE', jabatan: 'Kepala Jurusan Bisnis Manajemen & Wali Kelas X BD A', username: 'kiki', kodeList: ['D1', 'D2'], mapel: { D1: 'Dasar Pemasaran', D2: 'Konsentrasi Bisnis Digital' } },
-  { no: 5, nama: 'Nuryanti Lestari, S.Pd', jabatan: 'Wali Kelas XI TKJ A', username: 'nuryanti', kodeList: ['E'], mapel: { E: 'Bahasa Indonesia' } },
-  { no: 6, nama: 'A. Rahman Setia Nugraha, S.Pd', jabatan: 'Wakasek Kurikulum', username: 'rahman', kodeList: ['F1', 'F2'], mapel: { F1: 'Konsentrasi Keahlian TKJ', F2: 'Mapel Pilihan TKJ' } },
-  { no: 7, nama: 'Acep Ridwan, S.Pd', jabatan: 'Wakasek Kesiswaan', username: 'acepridwan', kodeList: ['G'], mapel: { G: 'PJOK' } },
-  { no: 8, nama: 'Hendra, S.T', jabatan: 'Kepala Jurusan Teknik Otomotif', username: 'hendra', kodeList: ['H1', 'H2'], mapel: { H1: 'Konsentrasi Keahlian TKR', H2: 'Mapel Pilihan TKR' } },
-  { no: 9, nama: 'Siti Paridah, S.Pd', jabatan: 'Guru Mapel', username: 'sitiparidah', kodeList: ['I'], mapel: { I: 'Matematika' } },
-  { no: 10, nama: 'Drs. A. Saepuloh', jabatan: 'Guru Mapel', username: 'saepuloh', kodeList: ['J'], mapel: { J: 'Sejarah' } },
-  { no: 11, nama: 'Dra. Neneng Suryani', jabatan: 'Guru Mapel', username: 'nenengsuryani', kodeList: ['K'], mapel: { K: 'Seni Budaya' } },
-  { no: 12, nama: 'Euis Kartika, S.Pd', jabatan: 'Wali Kelas X TKJ A', username: 'euiskartika', kodeList: ['L'], mapel: { L: 'Bahasa Inggris' } },
-  { no: 13, nama: 'Rina Marlina, S.Pd', jabatan: 'Wali Kelas X BD B', username: 'rinamarlina', kodeList: ['M1', 'M2'], mapel: { M1: 'Projek IPAS', M2: 'PKK / Kewirausahaan' } },
-  { no: 14, nama: 'Deden Kurniawan, S.Kom', jabatan: 'Kepala Jurusan TKJ & Wali Kelas XII TKJ A', username: 'dedenkurniawan', kodeList: ['N1', 'N2'], mapel: { N1: 'Informatika', N2: 'Dasar-Dasar TKJ' } },
-  { no: 15, nama: 'Irpan Hilmi, S.T', jabatan: 'Wali Kelas XI TSM', username: 'irpanhilmi', kodeList: ['O1', 'O2'], mapel: { O1: 'Konsentrasi Keahlian TSM', O2: 'Mapel Pilihan TSM' } },
-  { no: 16, nama: 'Ns. Ai Nurhayati, S.Kep', jabatan: 'Kepala Jurusan LPKC & Wali Kelas XI LPKC', username: 'ainurhayati', kodeList: ['P1', 'P2'], mapel: { P1: 'Dasar Layanan Kesehatan', P2: 'Konsentrasi Keahlian LPKC' } },
-  { no: 17, nama: 'Yudi Permana, S.Pd', jabatan: 'Wali Kelas X OTO', username: 'yudipermana', kodeList: ['Q1', 'Q2'], mapel: { Q1: 'Dasar-Dasar Otomotif', Q2: 'Gambar Teknik Otomotif' } },
-  { no: 18, nama: 'Taufik Hidayat, S.Pd.I', jabatan: 'Guru Mapel', username: 'taufikhidayat', kodeList: ['R'], mapel: { R: 'PAI & Budi Pekerti' } },
-  { no: 19, nama: 'Siti Aminah, S.Pd', jabatan: 'Wali Kelas X TKJ B', username: 'sitiaminah', kodeList: ['S'], mapel: { S: 'Matematika' } },
-  { no: 20, nama: 'Dewi Sartika, S.Pd', jabatan: 'Wali Kelas XII BD A', username: 'dewisartika', kodeList: ['T1', 'T2'], mapel: { T1: 'Bahasa Sunda', T2: 'PKK' } },
-  { no: 21, nama: 'M. Ridwan Fauzi, S.Kom', jabatan: 'Wali Kelas XII TKJ B', username: 'ridwanfauzi', kodeList: ['U1', 'U2'], mapel: { U1: 'Administrasi Sistem Jaringan', U2: 'Teknologi Layanan Jaringan' } },
-  { no: 22, nama: 'Nadia Rahmawati, S.Keb', jabatan: 'Wali Kelas X LPKC', username: 'nadiarahmawati', kodeList: ['V1', 'V2'], mapel: { V1: 'Anatomi Fisiologi', V2: 'Keterampilan Dasar Tindakan Keperawatan' } },
-  { no: 23, nama: 'Rizki Ramadhan, S.Pd', jabatan: 'Wali Kelas XI TKR', username: 'rizkiramadhan', kodeList: ['W'], mapel: { W: 'Bahasa Inggris' } },
-  { no: 24, nama: 'Fitriani, S.E', jabatan: 'Wali Kelas XI BD A', username: 'fitriani', kodeList: ['X1', 'X2'], mapel: { X1: 'Digital Marketing', X2: 'Administrasi Transaksi' } },
-  { no: 25, nama: 'Imas Masitoh, S.Pd', jabatan: 'Wali Kelas XI BD B', username: 'imasmasitoh', kodeList: ['Y'], mapel: { Y: 'Bahasa Indonesia' } },
-  { no: 26, nama: 'Agus Setiawan, S.T', jabatan: 'Wali Kelas XII TBSM', username: 'agussetiawan', kodeList: ['Z1', 'Z2'], mapel: { Z1: 'Pemeliharaan Mesin Sepeda Motor', Z2: 'Pemeliharaan Kelistrikan Sepeda Motor' } },
-  { no: 27, nama: 'dr. Hani Handayani', jabatan: 'Wali Kelas XII LPKC', username: 'hanihandayani', kodeList: ['AA'], mapel: { AA: 'Ilmu Penyakit & Penunjang Diagnostik' } },
-  { no: 28, nama: 'Rani Anggraeni, S.Pd', jabatan: 'Wali Kelas XII BD B', username: 'ranianggraeni', kodeList: ['AB'], mapel: { AB: 'Produk Kreatif & Kewirausahaan' } },
-  { no: 29, nama: 'Ust. Abdul Aziz, S.Pd.I', jabatan: 'Guru Mapel & Pembina Keagamaan', username: 'abdulaziz', kodeList: ['AC'], mapel: { AC: 'Baca Tulis Al-Quran / Keagamaan' } },
-  { no: 30, nama: 'Wawan Hermawan, S.Pd', jabatan: 'Guru BK', username: 'wawanhermawan', kodeList: ['AD'], mapel: { AD: 'Bimbingan Konseling' } },
-  { no: 31, nama: 'Neng Eva Nurhayati, S.Pd', jabatan: 'Guru BK', username: 'nengeva', kodeList: ['AE'], mapel: { AE: 'Bimbingan Konseling' } },
-  { no: 32, nama: 'Sandi Pratama, S.Kom', jabatan: 'Laboran TKJ & Guru Mapel', username: 'sandipratama', kodeList: ['AF'], mapel: { AF: 'Desain Grafis / Multimedia' } },
-  { no: 33, nama: 'Lilis Suryani, S.Pd', jabatan: 'Guru Mapel', username: 'lilissuryani', kodeList: ['AG'], mapel: { AG: 'Bahasa Jepang' } }
+  { no: 3, nama: 'Lia Narliani, S.Sos', jabatan: 'Guru Mapel', username: 'lianarliani', kodeList: ['C'], mapel: { C: 'Kreativitas, Inovasi dan Kewirausahaan' } },
+  { no: 4, nama: 'KIKI. SE', jabatan: 'Guru Mapel', username: 'kiki', kodeList: ['D1', 'D2', 'D3'], mapel: { D1: 'DKK I', D2: 'KK I', D3: 'Management Keuangan' } },
+  { no: 5, nama: 'Nuryanti Lestari, S.Pd', jabatan: 'Guru Mapel', username: 'nuryanti', kodeList: ['E1', 'E2'], mapel: { E1: 'Projek IPAS', E2: 'Kreativitas, Inovasi dan Kewirausahaan' } },
+  { no: 6, nama: 'A. Rahman Setia Nugraha, S.Pd', jabatan: 'Wakasek Kurikulum', username: 'rahman', kodeList: ['F1', 'F2', 'F3'], mapel: { F1: 'Informatika', F2: 'KK III', F3: 'KK II' } },
+  { no: 7, nama: 'Eliani, AM.KEB.,SKM', jabatan: 'Guru Mapel', username: 'eliani', kodeList: ['G1', 'G2', 'G3'], mapel: { G1: 'DKK III', G2: 'KK III', G3: 'Kreativitas, Inovasi dan Kewirausahaan' } },
+  { no: 8, nama: 'Nurul Hasanah, S.Pd', jabatan: 'Guru Mapel', username: 'nurulhasanah', kodeList: ['H1', 'H2', 'H3'], mapel: { H1: 'Projek IPAS', H2: 'Informatika', H3: 'Kreativitas, Inovasi dan Kewirausahaan' } },
+  { no: 9, nama: 'Ajat Sudrajat, S.Pd', jabatan: 'Guru Mapel', username: 'ajatsudrajat', kodeList: ['I'], mapel: { I: 'Bahasa Indonesia' } },
+  { no: 10, nama: 'Anggi Rahmat G, S.Pd', jabatan: 'Guru Mapel', username: 'anggirahmat', kodeList: ['J1', 'J2'], mapel: { J1: 'Bahasa Indonesia', J2: 'PKN' } },
+  { no: 11, nama: 'Ayi Darwis, ST', jabatan: 'Guru Mapel', username: 'ayidarwis', kodeList: ['K1', 'K2', 'K3', 'K4', 'K5'], mapel: { K1: 'DKK I', K2: 'KK II', K3: 'KK III', K4: 'KK IV', K5: 'Sistem Pengelasan' } },
+  { no: 12, nama: 'Faturrahman, S.Pd', jabatan: 'Guru Mapel', username: 'faturrahman', kodeList: ['L'], mapel: { L: 'Pendidikan Agama Islam' } },
+  { no: 13, nama: 'Saepul Bahri, S.Pd', jabatan: 'Guru Mapel', username: 'saepulbahri', kodeList: ['M'], mapel: { M: 'PJOK' } },
+  { no: 14, nama: 'Uuh Ulfah Adawiyah, S.Tr.Keb', jabatan: 'Guru Mapel', username: 'uuhulfah', kodeList: ['N1', 'N2', 'N3'], mapel: { N1: 'DKK I', N2: 'KK I', N3: 'Homecare Terpadu' } },
+  { no: 15, nama: 'Purkonudin, ST', jabatan: 'Guru Mapel', username: 'purkonudin', kodeList: ['O1', 'O2', 'O3', 'O4', 'O5'], mapel: { O1: 'DKK I', O2: 'KK I', O3: 'KK II', O4: 'Sistem Pengelasan', O5: 'Sistem Pengecatan Body Kendaraan' } },
+  { no: 16, nama: 'Ai Lisda, S.Pd', jabatan: 'Guru Mapel', username: 'ailisda', kodeList: ['P'], mapel: { P: 'Matematika' } },
+  { no: 17, nama: 'M. Yusuf Rahmatillah, ST', jabatan: 'Guru Mapel', username: 'yusufrahmatillah', kodeList: ['Q1', 'Q2', 'Q3'], mapel: { Q1: 'DKK II', Q2: 'KK I', Q3: 'Mengelola Bisnis E-commerce' } },
+  { no: 18, nama: 'Erik Irawan, S.Pd', jabatan: 'Guru Mapel', username: 'erikirawan', kodeList: ['R1', 'R2'], mapel: { R1: 'Bahasa Arab', R2: 'PPKN' } },
+  { no: 19, nama: 'Resa Hasna A, S.Kep', jabatan: 'Guru Mapel', username: 'resahasna', kodeList: ['S1', 'S2', 'S3'], mapel: { S1: 'DKK II', S2: 'KK II', S3: 'Perawatan Komplementer' } },
+  { no: 20, nama: 'Anggi Laksani S, S.Pd', jabatan: 'Guru Mapel', username: 'anggilaksani', kodeList: ['T'], mapel: { T: 'Bahasa Inggris' } },
+  { no: 21, nama: 'H. Herman', jabatan: 'Guru Mapel', username: 'herman', kodeList: ['U'], mapel: { U: 'PKN' } },
+  { no: 22, nama: 'H. Asraf N, S.Sos', jabatan: 'Guru Mapel', username: 'asraf', kodeList: ['V'], mapel: { V: 'Sejarah Indonesia' } },
+  { no: 23, nama: 'Hj. Mutiara Zulfa, S.Mi', jabatan: 'Guru Mapel', username: 'mutiarazulfa', kodeList: ['W'], mapel: { W: 'Fiqih' } },
+  { no: 24, nama: 'M. Ikbal Fadilah', jabatan: 'Guru Mapel', username: 'ikbalfadilah', kodeList: ['X1', 'X2', 'X3', 'X4'], mapel: { X1: 'DKK I', X2: 'KK 2', X3: 'KK III', X4: 'Internet Of Think (IOT)' } },
+  { no: 25, nama: 'M. Ihsan, S.Pd', jabatan: 'Guru Mapel', username: 'ihsan', kodeList: ['Y'], mapel: { Y: 'Matematika' } },
+  { no: 26, nama: 'Rani Andriani, S.Pd', jabatan: 'Guru Mapel', username: 'raniandriani', kodeList: ['Z'], mapel: { Z: 'Bahasa Inggris' } },
+  { no: 27, nama: 'Neli Fitriani, SE', jabatan: 'Guru Mapel', username: 'nelifitriani', kodeList: ['AA1', 'AA2', 'AA3'], mapel: { AA1: 'DKK III', AA2: 'KK III', AA3: 'Management Keuangan' } },
+  { no: 28, nama: 'Adilah, S.Pd', jabatan: 'Guru Mapel', username: 'adilah', kodeList: ['AB1', 'AB2'], mapel: { AB1: 'Sejarah Indonesia', AB2: 'Bahasa Sunda' } },
+  { no: 29, nama: 'Siti Fatimah, S.Bns', jabatan: 'Guru Mapel', username: 'sitifatimah', kodeList: ['AC1', 'AC2'], mapel: { AC1: 'DDK II', AC2: 'KK II' } },
+  { no: 30, nama: 'Neng Ayi M, S.Pd', jabatan: 'Guru Mapel', username: 'nengayi', kodeList: ['AD'], mapel: { AD: 'KK III' } },
+  { no: 31, nama: 'M. Roby, S.Pd', jabatan: 'Guru Mapel', username: 'roby', kodeList: ['AE'], mapel: { AE: 'Seni Budaya' } },
+  { no: 32, nama: 'M. Denden, SE', jabatan: 'Guru Mapel', username: 'denden', kodeList: ['AF'], mapel: { AF: 'KK IV' } },
+  { no: 33, nama: 'Hj. Sofa, S.Pd', jabatan: 'Guru Mapel', username: 'sofa', kodeList: ['AG'], mapel: { AG: 'Pendidikan Agama Islam' } }
 ];
 
-// Urutan kolom per baris = 19 kelas sesuai DAFTAR_KELAS
+// Urutan kolom per baris = 19 kelas sesuai DAFTAR_KELAS:
+// [0:X OTO, 1:X TKJ A, 2:X TKJ B, 3:X LPKC, 4:X BD A, 5:X BD B,
+//  6:XI TKR, 7:XI TSM, 8:XI TKJ A, 9:XI TKJ B, 10:XI LPKC, 11:XI BD A, 12:XI BD B,
+//  13:XII TBSM, 14:XII TKJ A, 15:XII TKJ B, 16:XII LPKC, 17:XII BD A, 18:XII BD B]
 export const JADWAL_MATRIKS = {
   SENIN: {
-    2: ['Q1', 'N1', 'S', 'V1', 'D1', 'M1', 'H1', 'O1', 'F1', 'U1', 'P2', 'X1', 'Y', 'Z1', 'N2', 'U2', 'AA', 'D2', 'AB'],
-    3: ['Q1', 'N1', 'S', 'V1', 'D1', 'M1', 'H1', 'O1', 'F1', 'U1', 'P2', 'X1', 'Y', 'Z1', 'N2', 'U2', 'AA', 'D2', 'AB'],
-    4: ['S', 'L', 'N1', 'M1', 'I', 'D1', 'W', 'H1', 'E', 'F1', 'P2', 'X2', 'C', 'Z2', 'F1', 'U2', 'AA', 'T2', 'AB'],
-    5: ['S', 'L', 'N1', 'M1', 'I', 'D1', 'W', 'H1', 'E', 'F1', 'G', 'X2', 'C', 'Z2', 'F1', 'I', 'P2', 'T2', 'D2'],
-    6: ['R', 'C', 'L', 'I', 'E', 'S', 'G', 'W', 'C', 'E', 'G', 'I', 'X1', 'B', 'F2', 'I', 'P2', 'B', 'D2'],
-    7: ['R', 'C', 'L', 'I', 'E', 'S', 'G', 'W', 'C', 'E', 'R', 'I', 'X1', 'B', 'F2', 'B', 'B', 'B', 'I'],
-    8: ['G', 'R', 'C', 'P1', 'M1', 'E', 'R', 'G', 'I', 'C', 'R', 'Y', 'I', 'I', 'B', 'B', 'B', 'I', 'I'],
-    9: ['G', 'R', 'C', 'P1', 'M1', 'E', 'R', 'G', 'I', 'C', 'E', 'Y', 'I', 'I', 'B', 'W', 'I', 'I', 'W'],
-    10: ['AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE']
+    2: ['F1', 'E1', 'Z', 'G1', 'H1', 'M', 'K2', 'O2', 'X2', 'I', 'S2', 'Y', 'D2', 'C', 'P', 'Q3', 'U', 'L', 'T'],
+    3: ['F1', 'E1', 'Z', 'G1', 'H1', 'M', 'K2', 'O2', 'X2', 'I', 'S2', 'Y', 'D2', 'C', 'P', 'Q3', 'U', 'L', 'T'],
+    4: ['F1', 'E1', 'Z', 'G1', 'H1', 'M', 'K2', 'O2', 'X2', 'I', 'S2', 'Y', 'D2', 'C', 'P', 'Q3', 'N2', 'L', 'U'],
+    5: ['H1', 'M', 'L', 'E1', 'AA1', 'D1', 'K2', 'I', 'X2', 'Z', 'S3', 'AG', 'Y', 'C', 'F3', 'Q3', 'N2', 'T', 'U'],
+    6: ['H1', 'M', 'L', 'E1', 'AA1', 'D1', 'K2', 'I', 'X2', 'Z', 'S3', 'AG', 'Y', 'O2', 'F3', 'U', 'N2', 'T', 'AC2'],
+    7: ['H1', 'M', 'L', 'E1', 'F1', 'D1', 'K2', 'I', 'X2', 'Q2', 'S3', 'AG', 'Y', 'O2', 'C', 'U', 'T', 'AC2', 'AA3'],
+    8: ['K1', 'X1', 'E1', 'M', 'F1', 'H1', 'O2', 'Y', 'J2', 'Q2', 'S3', 'AA2', 'D2', 'Z', 'C', 'L', 'T', 'AC2', 'I'],
+    9: ['K1', 'X1', 'E1', 'M', 'F1', 'H1', 'O2', 'Y', 'V', 'Q2', 'N2', 'AA2', 'D2', 'Z', 'C', 'L', 'T', 'U', 'I'],
+    10: ['K1', 'X1', 'E1', 'M', 'F1', 'H1', 'O2', 'Y', 'V', 'Q2', 'N2', 'AA2', 'D3', 'Z', 'C', 'L', 'T', 'U', 'I']
   },
   SELASA: {
-    1: ['Q2', 'N2', 'N1', 'P1', 'D1', 'D1', 'H1', 'O1', 'F1', 'F1', 'P2', 'D2', 'D2', 'Z1', 'F1', 'U1', 'AA', 'D2', 'D2'],
-    2: ['Q2', 'N2', 'N1', 'P1', 'D1', 'D1', 'H1', 'O1', 'F1', 'F1', 'P2', 'D2', 'D2', 'Z1', 'F1', 'U1', 'AA', 'D2', 'D2'],
-    3: ['M1', 'S', 'L', 'V2', 'C', 'I', 'H2', 'O2', 'U1', 'F2', 'P2', 'D2', 'D2', 'Z2', 'U1', 'F1', 'AA', 'D2', 'D2'],
-    4: ['M1', 'S', 'L', 'V2', 'C', 'I', 'H2', 'O2', 'U1', 'F2', 'W', 'Y', 'X2', 'Z2', 'U1', 'F1', 'W', 'AB', 'T2'],
-    5: ['L', 'M1', 'M1', 'C', 'S', 'C', 'I', 'H1', 'U2', 'W', 'W', 'Y', 'X2', 'W', 'U2', 'F2', 'W', 'AB', 'T2'],
-    6: ['L', 'M1', 'M1', 'C', 'S', 'C', 'I', 'H1', 'U2', 'W', 'I', 'R', 'R', 'W', 'U2', 'F2', 'I', 'W', 'B'],
-    7: ['C', 'I', 'R', 'L', 'R', 'R', 'C', 'I', 'R', 'I', 'I', 'R', 'R', 'T2', 'W', 'E', 'I', 'W', 'B'],
-    8: ['C', 'I', 'R', 'L', 'R', 'R', 'C', 'I', 'R', 'I', 'C', 'G', 'G', 'T2', 'W', 'E', 'E', 'E', 'E'],
-    9: ['J', 'J', 'K', 'K', 'T1', 'T1', 'J', 'J', 'G', 'G', 'C', 'G', 'G', 'E', 'E', 'C', 'E', 'E', 'E'],
-    10: ['J', 'J', 'K', 'K', 'T1', 'T1', 'J', 'J', 'G', 'G', 'AD', 'AE', 'AD', 'E', 'E', 'C', 'AE', 'AD', 'AE']
+    3: ['M', 'P', 'X1', 'N1', 'H1', 'F1', 'K5', 'B', 'Z', 'J2', 'S2', 'E2', 'D3', 'O5', 'R1', 'Q2', 'G2', 'T', 'C'],
+    4: ['M', 'P', 'X1', 'N1', 'H1', 'F1', 'K5', 'B', 'Z', 'J2', 'S2', 'E2', 'D3', 'O5', 'R1', 'Q2', 'G2', 'T', 'C'],
+    5: ['M', 'P', 'X1', 'N1', 'H1', 'F1', 'K5', 'C', 'J2', 'Y', 'S2', 'E2', 'D3', 'O5', 'R2', 'Q2', 'G3', 'AC2', 'T'],
+    6: ['Z', 'P', 'M', 'N1', 'J2', 'F1', 'K5', 'C', 'H3', 'Q2', 'S2', 'E2', 'AA2', 'O5', 'R2', 'X3', 'Y', 'AC2', 'T'],
+    7: ['I', 'AB1', 'M', 'F1', 'J2', 'W', 'E2', 'R1', 'H3', 'Z', 'S2', 'T', 'AA2', 'K2', 'Q3', 'X3', 'Y', 'AC2', 'C'],
+    8: ['I', 'AB1', 'M', 'F1', 'P', 'W', 'E2', 'R1', 'H3', 'Z', 'N2', 'T', 'AA2', 'K2', 'Q3', 'X3', 'Y', 'D2', 'C'],
+    9: ['I', 'Z', 'J2', 'F1', 'P', 'AA1', 'E2', 'M', 'H3', 'Y', 'N2', 'T', 'AC2', 'K2', 'Q3', 'X3', 'R1', 'D2', 'C'],
+    10: ['I', 'Z', 'J2', 'F1', 'P', 'AA1', 'E2', 'M', 'H3', 'Y', 'N2', 'T', 'AC2', 'K2', 'Q3', 'X3', 'R1', 'D2', 'C']
   },
   RABU: {
-    1: ['Q1', 'F1', 'F1', 'V1', 'X1', 'X1', 'H1', 'O1', 'F1', 'U1', 'P2', 'X1', 'X1', 'Z1', 'F1', 'U1', 'AA', 'X2', 'X2'],
-    2: ['Q1', 'F1', 'F1', 'V1', 'X1', 'X1', 'H1', 'O1', 'F1', 'U1', 'P2', 'X1', 'X1', 'Z1', 'F1', 'U1', 'AA', 'X2', 'X2'],
-    3: ['Q2', 'N2', 'N2', 'V2', 'X2', 'X2', 'H1', 'O1', 'F2', 'U2', 'P2', 'X2', 'X2', 'Z2', 'F2', 'U2', 'P2', 'D2', 'D2'],
-    4: ['Q2', 'N2', 'N2', 'V2', 'X2', 'X2', 'H1', 'O1', 'F2', 'U2', 'P2', 'X2', 'X2', 'Z2', 'F2', 'U2', 'P2', 'D2', 'D2'],
-    5: ['I', 'L', 'S', 'E', 'L', 'L', 'E', 'C', 'W', 'E', 'E', 'W', 'W', 'C', 'I', 'I', 'C', 'C', 'C'],
-    6: ['I', 'L', 'S', 'E', 'L', 'L', 'E', 'C', 'W', 'E', 'E', 'W', 'W', 'C', 'I', 'I', 'C', 'C', 'C'],
-    7: ['K', 'K', 'J', 'J', 'G', 'G', 'R', 'R', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2'],
-    8: ['K', 'K', 'J', 'J', 'G', 'G', 'R', 'R', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2'],
-    9: ['T1', 'T1', 'T1', 'T1', 'K', 'K', 'T1', 'T1', 'T1', 'T1', 'T1', 'T1', 'T1', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC'],
-    10: ['T1', 'T1', 'T1', 'T1', 'K', 'K', 'T1', 'T1', 'T1', 'T1', 'T1', 'T1', 'T1', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC']
+    1: ['P', 'J2', 'H2', 'AB2', 'L', 'AC1', 'E2', 'C', 'I', 'X2', 'T', 'M', 'R2', 'O3', 'Z', 'F3', 'N3', 'Y', 'D2'],
+    2: ['P', 'J2', 'H2', 'W', 'L', 'AC1', 'E2', 'C', 'I', 'X2', 'T', 'M', 'R2', 'O3', 'Z', 'F3', 'N3', 'Y', 'D2'],
+    3: ['P', 'AB2', 'H2', 'W', 'L', 'AA1', 'E2', 'J2', 'I', 'X2', 'T', 'D3', 'M', 'O3', 'Z', 'F3', 'N3', 'Y', 'AC2'],
+    4: ['P', 'Z', 'H2', 'E1', 'AB2', 'AA1', 'Y', 'J2', 'Q2', 'X2', 'T', 'D3', 'M', 'O3', 'L', 'F3', 'N3', 'I', 'C'],
+    5: ['J2', 'Z', 'AB2', 'E1', 'AA1', 'P', 'Y', 'C', 'M', 'X2', 'R2', 'D3', 'V', 'K4', 'L', 'Q2', 'N2', 'I', 'AC2'],
+    6: ['J2', 'H2', 'Z', 'E1', 'AA1', 'AB2', 'Y', 'C', 'M', 'X2', 'R2', 'D3', 'T', 'K4', 'L', 'Q2', 'N2', 'I', 'AC2'],
+    7: ['O1', 'H2', 'X1', 'AB2', 'M', 'P', 'R1', 'C', 'Z', 'L', 'Y', 'E2', 'T', 'K4', 'J1', 'Q2', 'I', 'AA3', 'D2'],
+    8: ['O1', 'H2', 'X1', 'AB1', 'M', 'P', 'R1', 'V', 'Z', 'L', 'Y', 'E2', 'T', 'K4', 'J1', 'C', 'I', 'AA3', 'D2'],
+    9: ['O1', 'H2', 'X1', 'AB1', 'M', 'P', 'R2', 'V', 'Q2', 'L', 'Y', 'E2', 'T', 'K4', 'J1', 'C', 'I', 'AA3', 'D2']
   },
   KAMIS: {
-    1: ['Q1', 'N1', 'N1', 'P1', 'D1', 'D1', 'H1', 'O1', 'U1', 'F1', 'P2', 'D2', 'D2', 'Z1', 'U1', 'F1', 'AA', 'AB', 'AB'],
-    2: ['Q1', 'N1', 'N1', 'P1', 'D1', 'D1', 'H1', 'O1', 'U1', 'F1', 'P2', 'D2', 'D2', 'Z1', 'U1', 'F1', 'AA', 'AB', 'AB'],
-    3: ['M1', 'M1', 'M1', 'M1', 'M1', 'M1', 'H2', 'O2', 'U2', 'F2', 'P2', 'X1', 'X1', 'Z2', 'U2', 'F2', 'P2', 'D2', 'D2'],
-    4: ['M1', 'M1', 'M1', 'M1', 'M1', 'M1', 'H2', 'O2', 'U2', 'F2', 'P2', 'X1', 'X1', 'Z2', 'U2', 'F2', 'P2', 'D2', 'D2'],
-    5: ['E', 'E', 'E', 'S', 'S', 'S', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I'],
-    6: ['E', 'E', 'E', 'S', 'S', 'S', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I', 'I'],
-    7: ['L', 'AF', 'AF', 'L', 'AF', 'AF', 'W', 'W', 'AF', 'AF', 'AG', 'AG', 'AG', 'W', 'AF', 'AF', 'AG', 'AG', 'AG'],
-    8: ['L', 'AF', 'AF', 'L', 'AF', 'AF', 'W', 'W', 'AF', 'AF', 'AG', 'AG', 'AG', 'W', 'AF', 'AF', 'AG', 'AG', 'AG'],
-    9: ['AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE'],
-    10: ['AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AC', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE']
+    1: ['O1', 'I', 'Q1', 'AE', 'T', 'H1', 'Z', 'K2', 'L', 'M', 'AG', 'J1', 'AF', 'R2', 'X3', 'F3', 'G3', 'C', 'AC2'],
+    2: ['O1', 'I', 'Q1', 'AE', 'T', 'H1', 'Z', 'K2', 'L', 'M', 'AG', 'J1', 'AF', 'R2', 'X3', 'F3', 'G3', 'C', 'AC2'],
+    3: ['O1', 'I', 'Q1', 'J2', 'T', 'H1', 'Z', 'K2', 'L', 'V', 'AG', 'AF', 'E2', 'R1', 'X3', 'F3', 'G3', 'C', 'AC2'],
+    4: ['Z', 'I', 'Q1', 'J2', 'T', 'AE', 'K3', 'O2', 'H3', 'V', 'N2', 'AF', 'E2', 'R1', 'X3', 'F3', 'L', 'C', 'AC2'],
+    5: ['Z', 'AB2', 'E1', 'L', 'AE', 'I', 'M', 'O2', 'H3', 'Q2', 'G3', 'J1', 'AG', 'K3', 'F3', 'C', 'N2', 'R1', 'AF'],
+    6: ['Z', 'W', 'E1', 'L', 'AE', 'I', 'M', 'T', 'Q2', 'X4', 'G3', 'AC2', 'AG', 'J1', 'F3', 'C', 'N2', 'R1', 'AF'],
+    7: ['H1', 'W', 'E1', 'L', 'AB2', 'AE', 'O2', 'T', 'Q2', 'X4', 'G3', 'AC2', 'AG', 'J1', 'F3', 'C', 'N2', 'AA2', 'AF'],
+    8: ['H1', 'AE', 'AB1', 'N1', 'W', 'I', 'O2', 'T', 'Q2', 'X4', 'G3', 'AC2', 'AF', 'J1', 'F3', 'C', 'L', 'AA2', 'R1'],
+    9: ['H1', 'AE', 'AB1', 'N1', 'W', 'I', 'O2', 'T', 'Q2', 'X4', 'G3', 'AC2', 'E2', 'Z', 'F3', 'C', 'L', 'AA2', 'R1']
   },
   JUMAT: {
-    2: ['Q2', 'N2', 'N2', 'V1', 'D1', 'D1', 'H1', 'O1', 'F1', 'F1', 'P2', 'D2', 'D2', 'Z1', 'F1', 'F1', 'AA', 'D2', 'D2'],
-    3: ['Q2', 'N2', 'N2', 'V1', 'D1', 'D1', 'H1', 'O1', 'F1', 'F1', 'P2', 'D2', 'D2', 'Z1', 'F1', 'F1', 'AA', 'D2', 'D2'],
-    4: ['R', 'R', 'R', 'R', 'R', 'R', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B'],
-    5: ['R', 'R', 'R', 'R', 'R', 'R', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B', 'B'],
-    6: ['G', 'G', 'G', 'G', 'G', 'G', 'J', 'J', 'J', 'J', 'J', 'J', 'J', 'E', 'E', 'E', 'E', 'E', 'E']
+    2: ['L', 'Q1', 'W', 'S1', 'AB1', 'D1', 'I', 'O3', 'Y', 'F2', 'J1', 'AC2', 'R1', 'K3', 'X3', 'P', 'G3', 'AF', 'AA3'],
+    3: ['L', 'Q1', 'W', 'S1', 'AB1', 'AC1', 'I', 'O3', 'Y', 'F2', 'J1', 'V', 'R1', 'K3', 'X3', 'P', 'G3', 'AF', 'AA3'],
+    4: ['L', 'Q1', 'P', 'S1', 'D1', 'AB2', 'I', 'O3', 'Y', 'H3', 'J1', 'V', 'AC2', 'K3', 'F3', 'R1', 'G3', 'AF', 'AA3'],
+    5: ['AB2', 'X1', 'P', 'I', 'D1', 'AC1', 'K3', 'O3', 'F2', 'H3', 'G2', 'AF', 'J1', 'L', 'Q2', 'R1', 'S2', 'AA3', 'Y'],
+    6: ['W', 'X1', 'P', 'I', 'D1', 'AB1', 'K3', 'O3', 'F2', 'H3', 'G2', 'R2', 'J1', 'L', 'Q2', 'Z', 'S2', 'AC2', 'Y'],
+    7: ['W', 'X1', 'P', 'I', 'D1', 'AB1', 'K3', 'O3', 'F2', 'H3', 'G2', 'R2', 'J1', 'L', 'Q2', 'Z', 'S2', 'AC2', 'Y']
   },
   SABTU: {
-    2: ['Q1', 'AF', 'AF', 'P1', 'X1', 'X1', 'H2', 'O2', 'U1', 'U1', 'P2', 'X2', 'X2', 'Z2', 'U2', 'U2', 'AA', 'AB', 'AB'],
-    3: ['Q1', 'AF', 'AF', 'P1', 'X1', 'X1', 'H2', 'O2', 'U1', 'U1', 'P2', 'X2', 'X2', 'Z2', 'U2', 'U2', 'AA', 'AB', 'AB'],
-    4: ['C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C', 'C'],
-    5: ['E', 'E', 'E', 'E', 'E', 'E', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y', 'Y'],
-    6: ['M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'M2', 'T2', 'T2', 'T2', 'T2', 'T2', 'T2'],
-    7: ['AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG', 'AG'],
-    8: ['AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE', 'AD', 'AD', 'AE', 'AD', 'AE', 'AD', 'AE']
+    1: ['K1', 'Q1', 'I', 'T', 'AC1', 'L', 'Z', 'B', 'X4', 'F2', 'R1', 'AF', 'E2', 'P', 'C', 'J1', 'S2', 'D2', 'AD'],
+    2: ['K1', 'Q1', 'I', 'T', 'AC1', 'L', 'B', 'O2', 'X4', 'F2', 'R1', 'AF', 'E2', 'P', 'C', 'J1', 'S2', 'D2', 'AD'],
+    3: ['K1', 'Q1', 'I', 'T', 'AC1', 'L', 'B', 'O4', 'X4', 'F2', 'G3', 'R1', 'E2', 'P', 'C', 'J1', 'S2', 'AA2', 'AD'],
+    4: ['AB1', 'L', 'I', 'T', 'AC1', 'J2', 'B', 'O4', 'X4', 'F2', 'G3', 'R1', 'E2', 'C', 'Z', 'P', 'S2', 'AA2', 'AD'],
+    5: ['AB1', 'L', 'Q1', 'I', 'P', 'J2', 'K3', 'O4', 'F2', 'R1', 'G2', 'D2', 'V', 'C', 'X3', 'Z', 'S2', 'AA2', 'AD'],
+    6: ['AE', 'L', 'Q1', 'P', 'I', 'T', 'K3', 'O4', 'F2', 'R1', 'V', 'D2', 'AF', 'C', 'X3', 'Z', 'S2', 'AC2', 'AD'],
+    7: ['AE', 'E1', 'AB2', 'P', 'I', 'T', 'R2', 'K2', 'F2', 'H3', 'V', 'D2', 'AF', 'O2', 'Q2', 'X3', 'G2', 'C', 'L'],
+    8: ['AB2', 'E1', 'AE', 'P', 'I', 'T', 'V', 'K2', 'R1', 'H3', 'M', 'D2', 'AC2', 'O2', 'Q2', 'X3', 'G2', 'C', 'L'],
+    9: ['F1', 'E1', 'AE', 'P', 'I', 'T', 'V', 'K2', 'R1', 'H3', 'M', 'D2', 'AC2', 'O2', 'Q2', 'X3', 'G2', 'C', 'L']
   }
 };
 
 export const JADWAL_PIKET_HARIAN = {
-  SENIN: ['Lia Narliani, S.Sos', 'Acep Ridwan, S.Pd', 'Euis Kartika, S.Pd', 'Deden Kurniawan, S.Kom', 'Siti Aminah, S.Pd'],
-  SELASA: ['Kiki, SE', 'Nuryanti Lestari, S.Pd', 'Hendra, S.T', 'Irpan Hilmi, S.T', 'Rina Marlina, S.Pd'],
-  RABU: ['A. Rahman Setia Nugraha, S.Pd', 'Ns. Ai Nurhayati, S.Kep', 'Yudi Permana, S.Pd', 'Dewi Sartika, S.Pd', 'Nadia Rahmawati, S.Keb'],
-  KAMIS: ['Siti Paridah, S.Pd', 'Taufik Hidayat, S.Pd.I', 'M. Ridwan Fauzi, S.Kom', 'Rizki Ramadhan, S.Pd', 'Fitriani, S.E'],
-  JUMAT: ['Drs. A. Saepuloh', 'Imas Masitoh, S.Pd', 'Agus Setiawan, S.T', 'Rani Anggraeni, S.Pd', 'Sandi Pratama, S.Kom'],
-  SABTU: ['Dra. Neneng Suryani', 'dr. Hani Handayani', 'Ust. Abdul Aziz, S.Pd.I', 'Wawan Hermawan, S.Pd', 'Neng Eva Nurhayati, S.Pd', 'Lilis Suryani, S.Pd']
+  SENIN: ['Lia Narliani, S.Sos', 'Faturrahman, S.Pd', 'Saepul Bahri, S.Pd', 'Ai Lisda, S.Pd', 'Rani Andriani, S.Pd'],
+  SELASA: ['KIKI. SE', 'Nuryanti Lestari, S.Pd', 'Nurul Hasanah, S.Pd', 'Ajat Sudrajat, S.Pd', 'M. Ihsan, S.Pd'],
+  RABU: ['A. Rahman Setia Nugraha, S.Pd', 'Anggi Rahmat G, S.Pd', 'Purkonudin, ST', 'Erik Irawan, S.Pd', 'Anggi Laksani S, S.Pd'],
+  KAMIS: ['Eliani, AM.KEB.,SKM', 'Ayi Darwis, ST', 'M. Yusuf Rahmatillah, ST', 'M. Ikbal Fadilah', 'M. Denden, SE'],
+  JUMAT: ['Uuh Ulfah Adawiyah, S.Tr.Keb', 'Resa Hasna A, S.Kep', 'H. Asraf N, S.Sos', 'Neli Fitriani, SE', 'Adilah, S.Pd'],
+  SABTU: ['H. Herman', 'Hj. Mutiara Zulfa, S.Mi', 'Siti Fatimah, S.Bns', 'Neng Ayi M, S.Pd', 'M. Roby, S.Pd', 'Hj. Sofa, S.Pd']
 };
 
 // =========================================================================
@@ -228,7 +231,12 @@ export function findGuruByAccount(account) {
   return (
     MASTER_GURU.find((g) => g.username.toLowerCase() === uname) ||
     MASTER_GURU.find((g) => g.kodeList.some((k) => k.toLowerCase() === uname)) ||
-    MASTER_GURU.find((g) => fullName && g.nama.toLowerCase().includes(fullName.split(',')[0])) ||
+    MASTER_GURU.find((g) => {
+      if (!fullName) return false;
+      const gClean = g.nama.toLowerCase().split(',')[0].trim();
+      const aClean = fullName.split(',')[0].trim();
+      return gClean === aClean || gClean.includes(aClean) || aClean.includes(gClean);
+    }) ||
     null
   );
 }
@@ -285,25 +293,32 @@ export function getJadwalGuruAktifSekarang(guruObj, customDate = new Date()) {
     return range && nowMinutes >= range.start && nowMinutes <= range.end;
   });
 
-  const groupByKelas = (list) => {
-    const map = new Map();
-    list.forEach((item) => {
-      const key = `${item.kelas}__${item.kode}`;
-      if (!map.has(key)) {
-        map.set(key, {
+  // Gabungkan hanya jam yang berurutan pada kelas & mapel yang sama (misal Jam 1–3, bukan menggabungkan jam pagi & siang jika terpisah)
+  const groupByKelasBerurutan = (list) => {
+    const sorted = [...list].sort((a, b) => a.kelas.localeCompare(b.kelas) || a.jam - b.jam);
+    const result = [];
+    sorted.forEach((item) => {
+      const prev = result[result.length - 1];
+      if (
+        prev &&
+        prev.kelas === item.kelas &&
+        prev.kode === item.kode &&
+        item.jam === prev.jamList[prev.jamList.length - 1] + 1
+      ) {
+        prev.jamList.push(item.jam);
+        prev.waktuList.push(item.waktu);
+      } else {
+        result.push({
           kelas: item.kelas,
           kode: item.kode,
           mapel: item.mapel,
           jamList: [item.jam],
           waktuList: [item.waktu]
         });
-      } else {
-        const existing = map.get(key);
-        existing.jamList.push(item.jam);
-        existing.waktuList.push(item.waktu);
       }
     });
-    return Array.from(map.values()).map((g) => ({
+
+    return result.map((g) => ({
       ...g,
       jamLabel: g.jamList.length > 1 ? `Jam ${g.jamList[0]}–${g.jamList[g.jamList.length - 1]}` : `Jam ${g.jamList[0]}`,
       waktuLabel: `${g.waktuList[0].split('-')[0].trim()} - ${g.waktuList[g.waktuList.length - 1].split('-')[1].trim()}`
@@ -313,7 +328,7 @@ export function getJadwalGuruAktifSekarang(guruObj, customDate = new Date()) {
   return {
     hariIni,
     jamSekarang: customDate.toTimeString().slice(0, 5),
-    sedangBerlangsung: groupByKelas(sedangBerlangsung),
-    semuaSesiHariIni: groupByKelas(jadwalHariIni)
+    sedangBerlangsung: groupByKelasBerurutan(sedangBerlangsung),
+    semuaSesiHariIni: groupByKelasBerurutan(jadwalHariIni)
   };
 }

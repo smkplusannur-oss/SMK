@@ -130,12 +130,12 @@ function cekStatusJamMengajar(guruObj, canManageAll, now = new Date()) {
 
   const batasTutupMap = {
     MINGGU: 0,
-    SENIN: 14 * 60 + 35,
-    SELASA: 14 * 60 + 35,
-    RABU: 14 * 60 + 35,
-    KAMIS: 14 * 60 + 35,
-    JUMAT: 11 * 60 + 35,
-    SABTU: 13 * 60 + 25
+    SENIN: 13 * 60 + 40,
+    SELASA: 13 * 60 + 40,
+    RABU: 13 * 60 + 5,
+    KAMIS: 13 * 60 + 5,
+    JUMAT: 11 * 60 + 15,
+    SABTU: 13 * 60 + 5
   };
   const batasTutupMenit = batasTutupMap[hariIni] ?? 14 * 60 + 35;
   const sudahTutupSekolah = hariIni === 'MINGGU' || nowMinutes > batasTutupMenit;
