@@ -1,33 +1,39 @@
-import { getState, updateState, pushNotification } from '../store.js';
+import { getState, updateState, pushNotification } from '../store.js?v=20';
 
 export const meta = {
   id: 'izin-tugas',
   title: 'Izin & Tugas',
   icon: '📋',
   category: 'administrasi',
-  getBadge: (s) => `${s.izinTugas.length} Surat Tugas`
+  getBadge: (s) => `${Array.isArray(s?.izinTugas) ? s.izinTugas.length : 0} Surat Tugas`
 };
 
 export function render(container) {
   const s = getState();
+  const activeAccount = s.currentUser || s.user || { name: 'PTK' };
+  const listIzin = Array.isArray(s.izinTugas) ? s.izinTugas : [];
+  const todayIso = new Date().toISOString().slice(0, 10);
+
   container.innerHTML = `
     <div class="module-grid-2">
       <form id="form-izin" class="sub-card">
         <h3>Pengajuan Izin / Surat Tugas</h3>
-        <div class="form-group mt-4"><label>Nama PTK</label><input type="text" name="nama" value="${s.user.name}" required /></div>
+        <div class="form-group mt-4"><label>Nama PTK</label><input type="text" name="nama" value="${activeAccount.name}" required /></div>
         <div class="form-group"><label>Jenis Pengajuan</label>
           <select name="jenis"><option>Tugas Luar</option><option>Izin Sakit</option><option>Cuti</option></select>
         </div>
-        <div class="form-group"><label>Tanggal</label><input type="date" name="tanggal" value="2026-12-01" required /></div>
+        <div class="form-group"><label>Tanggal</label><input type="date" name="tanggal" value="${todayIso}" required /></div>
         <div class="form-group"><label>Keterangan</label><textarea name="keterangan" rows="2" required></textarea></div>
-        <button type="submit" class="btn btn-primary w-full">Ajukan & Sinkron ke Pegawai</button>
+        <button type="submit" class="btn btn-primary w-full">Ajukan &amp; Sinkron ke Pegawai</button>
       </form>
       <div class="sub-card">
-        <h3>Daftar Izin & Tugas (Tersinkron ke Data Pegawai)</h3>
+        <h3>Daftar Izin &amp; Tugas (${listIzin.length})</h3>
         <table class="data-table mt-4">
           <thead><tr><th>Nama</th><th>Jenis</th><th>Keterangan</th><th>Status</th></tr></thead>
           <tbody>
-            ${s.izinTugas.map((i) => `
+            ${listIzin.length === 0
+              ? '<tr><td colspan="4" class="text-muted">Belum ada pengajuan izin atau surat tugas.</td></tr>'
+              : listIzin.map((i) => `
               <tr>
                 <td><strong>${i.nama}</strong><br><small class="text-muted">${i.tanggal}</small></td>
                 <td>${i.jenis}</td>
@@ -45,6 +51,7 @@ export function render(container) {
     const nama = fd.get('nama');
     const jenis = fd.get('jenis');
     updateState((st) => {
+      if (!Array.isArray(st.izinTugas)) st.izinTugas = [];
       st.izinTugas.unshift({
         id: Date.now(), nama, jenis, tanggal: fd.get('tanggal'),
         keterangan: fd.get('keterangan'), status: 'Disetujui'

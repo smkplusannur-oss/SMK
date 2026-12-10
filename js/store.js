@@ -24,11 +24,23 @@ const ADMIN_DEFAULT = {
   status: 'Aktif'
 };
 
-const NAMA_DUMMY_FILTER = [
+// Daftar teks/nama dummy lama yang otomatis disaring agar tidak masuk ke database
+const DUMMY_PEGAWAI_BLOCKLIST = [
   'azi ahmad fauzan',
   'ihah muplihah',
   'nenden kartika',
   'nazarudin'
+];
+
+const DUMMY_TEXT_BLOCKLIST = [
+  'rekapitulasi spj bos tahap ii',
+  'validasi honorarium pengawas tka',
+  '045/smk-an/xii/2026',
+  'pencairan dana operasional uji kompetensi',
+  'penambahan titik wi-fi di area gazebo perpustakaan',
+  'segera finalisasi anggaran penggandaan soal pas',
+  'h. ahmad suryana',
+  'rina marlina'
 ];
 
 const DEFAULT_STATE = {
@@ -43,96 +55,47 @@ const DEFAULT_STATE = {
     nip: '-',
     unit: 'SMK Plus An-Nuur Kec. Sukarame'
   },
-  announcements: [
-    {
-      tag: 'Akademik',
-      date: 's.d. 15 Des 2026',
-      title: 'PENILAIAN AKHIR SEMESTER (PAS) GANJIL',
-      desc: 'Seluruh wali kelas dimohon memastikan kelengkapan administrasi kartu ujian dan rekap kehadiran siswa minimal 90%.',
-      detail: 'Pelaksanaan PAS Ganjil berbasis CBT dilaksanakan serentak di Lab Komputer 1, 2, dan 3 mulai pukul 07:30 WIB.'
-    },
-    {
-      tag: 'Keuangan',
-      date: 's.d. 28 Nov 2026',
-      title: 'VERIFIKASI SPJ & REALISASI BOS TAHAP II',
-      desc: 'Pengumpulan berkas bukti transaksi dan kuitansi kegiatan ekstrakurikuler paling lambat hari Jumat pukul 14:00 WIB.',
-      detail: 'Bendahara masing-masing program keahlian wajib mengunggah rekapitulasi ke menu Disposisi & Todo Divisi.'
-    },
-    {
-      tag: 'Kepegawaian',
-      date: 'Setiap Hari Kerja',
-      title: 'PEMBARUAN PRESENSI & JURNAL MENGAJAR DIGITAL',
-      desc: 'Bapak/Ibu Guru dimohon mengisi Agenda Guru dan Presensi Siswa maksimal 15 menit setelah jam pelajaran dimulai.',
-      detail: 'Data presensi terintegrasi langsung dengan laporan piket harian dan rekapitulasi bulanan kepala sekolah.'
-    },
-    {
-      tag: 'Info',
-      date: 's.d. 5 Nov 2026',
-      title: 'PELAKSANAAN TKA',
-      desc: 'Pelaksanaan TKA (gelombang 2 mulai Senin 2 Nov s.d. Kamis 5 Nov). Waktu pelaksanaan 07:00 s.d. 09:00. KMB tetap efektif untuk semua kelas X dan XI. Upacara hari Senin dipertimbangkan untuk kelas XII.',
-      detail: 'Pengawas ruang hadir 30 menit sebelum tes dimulai di ruang panitia TKA SMK Plus An-Nuur Kec. Sukarame.'
-    },
-    {
-      tag: 'Humas & DUDI',
-      date: '20 Nov 2026',
-      title: 'SINKRONISASI KURIKULUM & KUNJUNGAN INDUSTRI',
-      desc: 'Persiapan pemberangkatan Praktik Kerja Lapangan (PKL) siswa kelas XII bersama mitra industri regional Tasikmalaya.',
-      detail: 'Pembekalan teknis dan penyerahan surat tugas pembimbing tersedia di modul Izin & Tugas.'
-    }
-  ],
+  announcements: [],
   shortcutOrder: [
     'kalender', 'agenda-guru', 'izin-tugas', 'presensi-siswa',
     'penyambutan', 'piket', 'todo-divisi', 'disposisi',
     'saran', 'data-pegawai', 'rapat', 'buku-tamu'
   ],
   hiddenShortcuts: [],
-  notifications: [
-    { id: 1, text: 'Pelaksanaan TKA Gelombang 2 dimulai pukul 07:00 WIB', time: 'Baru saja', read: false },
-    { id: 2, text: 'Disposisi baru dari Kepala Sekolah: Verifikasi RAB Praktikum', time: '15 mnt lalu', read: false },
-    { id: 3, text: 'Rekap Presensi Siswa hari ini mencapai 98.5%', time: '1 jam lalu', read: false }
-  ],
-  kalender: [
-    { id: 1, tanggal: '2026-12-02', kegiatan: 'Rapat Koordinasi Panitia PAS', kategori: 'Rapat' },
-    { id: 2, tanggal: '2026-12-07', kegiatan: 'Hari Pertama PAS Ganjil', kategori: 'Akademik' },
-    { id: 3, tanggal: '2026-12-19', kegiatan: 'Pembagian Rapor Semester Ganjil', kategori: 'Akademik' }
-  ],
+  notifications: [],
+  kalender: [],
   agendaGuru: [],
   izinTugas: [],
   dataSiswa: [],
   presensiSiswa: [],
   penyambutan: [],
   piket: [],
-  todoDivisi: [
-    { id: 1, tugas: 'Rekapitulasi SPJ BOS Tahap II', prioritas: 'Tinggi', selesai: false },
-    { id: 2, tugas: 'Validasi Honorarium Pengawas TKA', prioritas: 'Sedang', selesai: true }
-  ],
-  disposisi: [
-    { id: 1, nomor: '045/SMK-AN/XII/2026', pengirim: 'Kepala SMK Plus An-Nuur', perihal: 'Pencairan Dana Operasional Uji Kompetensi', tujuan: 'Divisi Keuangan', status: 'Ditindaklanjuti' }
-  ],
-  saran: [
-    { id: 1, pengirim: 'Siswa Kelas XI RPL', kategori: 'Sarana Prasarana', isi: 'Penambahan titik Wi-Fi di area gazebo perpustakaan.', balasan: 'Sudah masuk agenda pengadaan bulan ini.' }
-  ],
+  todoDivisi: [],
+  disposisi: [],
+  saran: [],
   dataPegawai: [
     structuredClone(ADMIN_DEFAULT)
   ],
-  rapat: [
-    { id: 1, judul: 'Evaluasi Keuangan & Persiapan PAS', tanggal: '2026-12-01', pimpinan: 'Kepala Sekolah', notulensi: 'Segera finalisasi anggaran penggandaan soal PAS.' }
-  ],
-  bukuTamu: [
-    { id: 1, nama: 'H. Ahmad Suryana', instansi: 'Pengawas Pembina KCD', keperluan: 'Monitoring Pelaksanaan TKA', jamMasuk: '08:15', jamKeluar: '10:30' },
-    { id: 2, nama: 'Rina Marlina', instansi: 'PT Telkom Tasikmalaya', keperluan: 'Koordinasi Tempat PKL RPL', jamMasuk: '11:05', jamKeluar: '' }
-  ]
+  rapat: [],
+  bukuTamu: []
 };
 
 let state = loadState();
 const listeners = new Set();
+
+function containsDummyText(obj) {
+  if (!obj || typeof obj !== 'object') return false;
+  const combined = Object.values(obj)
+    .map((v) => String(v ?? '').toLowerCase())
+    .join(' ');
+  return DUMMY_TEXT_BLOCKLIST.some((d) => combined.includes(d));
+}
 
 function sanitizePegawaiList(targetState) {
   if (!Array.isArray(targetState.dataPegawai)) {
     targetState.dataPegawai = [];
   }
 
-  // Hapus nama dummy lama & normalkan tipe data username/password menjadi String bersih
   const cleaned = [];
   const seenUser = new Set();
 
@@ -140,7 +103,7 @@ function sanitizePegawaiList(targetState) {
     if (!p || typeof p !== 'object') return;
     const namaClean = String(p.nama || '').trim();
     const namaLow = namaClean.toLowerCase();
-    if (!namaClean || NAMA_DUMMY_FILTER.some((d) => namaLow.includes(d))) return;
+    if (!namaClean || DUMMY_PEGAWAI_BLOCKLIST.some((d) => namaLow.includes(d))) return;
 
     const uRaw = String(p.username ?? '').trim().toLowerCase().replace(/\s+/g, '');
     const uFinal = uRaw === 'admin' || uRaw === 'admin@smkannuur.sch.id'
@@ -174,9 +137,20 @@ function sanitizePegawaiList(targetState) {
 }
 
 function ensureAdminExists(targetState) {
-  if (!Array.isArray(targetState.dataSiswa)) targetState.dataSiswa = [];
-  if (!Array.isArray(targetState.presensiSiswa)) targetState.presensiSiswa = [];
-  if (!Array.isArray(targetState.agendaGuru)) targetState.agendaGuru = [];
+  const arrayKeys = [
+    'announcements', 'notifications', 'kalender', 'agendaGuru',
+    'izinTugas', 'dataSiswa', 'presensiSiswa', 'penyambutan',
+    'piket', 'todoDivisi', 'disposisi', 'saran', 'rapat', 'bukuTamu'
+  ];
+
+  arrayKeys.forEach((key) => {
+    if (!Array.isArray(targetState[key])) {
+      targetState[key] = [];
+    } else {
+      targetState[key] = targetState[key].filter((item) => !containsDummyText(item));
+    }
+  });
+
   sanitizePegawaiList(targetState);
 }
 

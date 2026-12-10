@@ -1,15 +1,17 @@
-import { getState, updateState } from '../store.js';
+import { getState, updateState } from '../store.js?v=20';
 
 export const meta = {
   id: 'todo-divisi',
   title: 'Todo Divisi',
   icon: '☑️',
   category: 'administrasi',
-  getBadge: (s) => `${s.todoDivisi.filter((t) => !t.selesai).length} Tugas Aktif`
+  getBadge: (s) => `${(Array.isArray(s?.todoDivisi) ? s.todoDivisi : []).filter((t) => !t.selesai).length} Tugas Aktif`
 };
 
 export function render(container) {
   const s = getState();
+  const listTodo = Array.isArray(s.todoDivisi) ? s.todoDivisi : [];
+
   container.innerHTML = `
     <div class="module-grid-2">
       <form id="form-todo" class="sub-card">
@@ -19,11 +21,13 @@ export function render(container) {
         <button type="submit" class="btn btn-primary w-full">Tambah Tugas</button>
       </form>
       <div class="sub-card">
-        <h3>Daftar Tugas Divisi Keuangan & TU</h3>
+        <h3>Daftar Tugas Divisi Keuangan &amp; TU (${listTodo.length})</h3>
         <table class="data-table mt-4">
           <thead><tr><th>Status</th><th>Tugas</th><th>Prioritas</th><th>Aksi</th></tr></thead>
           <tbody>
-            ${s.todoDivisi.map((t) => `
+            ${listTodo.length === 0
+              ? '<tr><td colspan="4" class="text-muted">Belum ada daftar tugas divisi tercatat.</td></tr>'
+              : listTodo.map((t) => `
               <tr>
                 <td><input type="checkbox" ${t.selesai ? 'checked' : ''} data-check="${t.id}" style="width:auto" /></td>
                 <td style="${t.selesai ? 'text-decoration:line-through;opacity:.6' : ''}"><strong>${t.tugas}</strong></td>
@@ -39,6 +43,7 @@ export function render(container) {
     e.preventDefault();
     const fd = new FormData(e.target);
     updateState((st) => {
+      if (!Array.isArray(st.todoDivisi)) st.todoDivisi = [];
       st.todoDivisi.unshift({ id: Date.now(), tugas: fd.get('tugas'), prioritas: fd.get('prioritas'), selesai: false });
     }, 'Tugas divisi ditambahkan');
     render(container);
