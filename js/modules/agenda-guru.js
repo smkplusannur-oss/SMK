@@ -685,7 +685,7 @@ export function render(container) {
   }
   if (btnSetSchoolGps) {
     btnSetSchoolGps.onclick = () => {
-      if (confirm('Jadikan lokasi GPS Anda saat ini sebagai titik pusat kampus SMK Plus An-Nuur (radius 150 meter)?')) {
+      if (confirm('Jadikan lokasi GPS Anda saat ini sebagai titik pusat kampus SMK Plus An-Nuur (radius 500 meter)?')) {
         lakukanLockGps(true);
       }
     };
