@@ -9,7 +9,7 @@ export const meta = {
   getBadge: (s) => `${Array.isArray(s?.piket) ? s.piket.length : 0} Catatan`
 };
 
-// Cek apakah akun yang login adalah Admin atau Kepala Sekolah (akses penuh semua catatan piket)
+// Cek apakah akun yang login adalah Admin atau Kepala Sekolah (akses penuh semua catatan & input piket)
 function isAdminOrKepsek(account) {
   if (isAdmin()) return true;
   const role = String(account?.role || '').trim().toLowerCase();
@@ -22,6 +22,50 @@ function isAdminOrKepsek(account) {
   return false;
 }
 
+// Normalisasi nama untuk pencocokan antara akun login & daftar jadwal piket
+function normNama(str) {
+  return String(str || '')
+    .toLowerCase()
+    .split(',')[0]
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function isSamePerson(namaA, namaB) {
+  const a = normNama(namaA);
+  const b = normNama(namaB);
+  if (!a || !b) return false;
+  return a === b || a.includes(b) || b.includes(a);
+}
+
+// Cek apakah akun yang login terjadwal piket pada hari tertentu (default: hari ini)
+function cekAkunPiketHariIni(account, hariKeyUpper) {
+  const daftarPiketHariIni = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariKeyUpper]) || [];
+  if (!account) return false;
+
+  const guruObj = typeof JadwalData.findGuruByAccount === 'function' ? JadwalData.findGuruByAccount(account) : null;
+  const kandidatNama = [account.name, account.nama, guruObj?.nama].filter(Boolean);
+
+  return daftarPiketHariIni.some((namaJadwal) =>
+    kandidatNama.some((kNama) => isSamePerson(namaJadwal, kNama))
+  );
+}
+
+// Cari hari apa saja akun ini terjadwal piket (untuk pesan informasi jika hari ini bukan jadwalnya)
+function getHariPiketAkun(account) {
+  const jadwalMap = JadwalData.JADWAL_PIKET_HARIAN || {};
+  const guruObj = typeof JadwalData.findGuruByAccount === 'function' ? JadwalData.findGuruByAccount(account) : null;
+  const kandidatNama = [account?.name, account?.nama, guruObj?.nama].filter(Boolean);
+
+  return Object.entries(jadwalMap)
+    .filter(([, listGuru]) =>
+      Array.isArray(listGuru) &&
+      listGuru.some((namaJadwal) => kandidatNama.some((kNama) => isSamePerson(namaJadwal, kNama)))
+    )
+    .map(([hari]) => hari);
+}
+
 // Cek apakah record piket milik akun yang sedang login (baik sebagai penginput maupun anggota tim petugas piket)
 function isOwnPiketRecord(record, account) {
   if (!record || !account) return false;
@@ -30,9 +74,9 @@ function isOwnPiketRecord(record, account) {
   const recUser = String(record.petugasUsername || '').trim().toLowerCase().split('@')[0];
   if (accUser && recUser && accUser === recUser) return true;
 
-  const accName = String(account.name || account.nama || '').trim().toLowerCase();
-  const recName = String(record.petugas || '').trim().toLowerCase();
-  if (accName && recName && (accName === recName || recName.includes(accName))) return true;
+  const accName = String(account.name || account.nama || '').trim();
+  const recName = String(record.petugas || '').trim();
+  if (accName && recName && isSamePerson(recName, accName)) return true;
 
   return false;
 }
@@ -223,48 +267,54 @@ function downloadPiketWord(piketItem) {
   URL.revokeObjectURL(url);
 }
 
-// Komponen multi-pilih guru dengan kotak pencarian & badge penghitung
-function renderMultiSelectGuruBox({ boxId, nameAttr, semuaGuru, selectedSet, accentColor }) {
+// Komponen multi-pilih guru dengan kotak pencarian (opsional) & badge penghitung
+function renderMultiSelectGuruBox({ boxId, nameAttr, daftarGuru, selectedSet, accentColor, showSearch = true, disabled = false }) {
   const escAttr = (s) => String(s).replace(/"/g, '&quot;');
   return `
-    <div id="${boxId}" style="border:1px solid var(--glass-border);border-radius:10px;padding:8px;background:rgba(4,28,24,0.65);">
-      <input
-        type="text"
-        class="piket-guru-filter"
-        data-target="${boxId}"
-        placeholder="🔍 Ketik nama guru untuk menyaring..."
-        style="padding:6px 10px;font-size:0.78rem;margin-bottom:6px;"
-      />
+    <div id="${boxId}" style="border:1px solid var(--glass-border);border-radius:10px;padding:8px;background:rgba(4,28,24,0.65);${disabled ? 'opacity:0.65;pointer-events:none;' : ''}">
+      ${showSearch ? `
+        <input
+          type="text"
+          class="piket-guru-filter"
+          data-target="${boxId}"
+          placeholder="🔍 Ketik nama guru untuk menyaring..."
+          style="padding:6px 10px;font-size:0.78rem;margin-bottom:6px;"
+          ${disabled ? 'disabled' : ''}
+        />
+      ` : ''}
       <div style="max-height:132px;overflow-y:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px;">
-        ${semuaGuru.map((nama) => {
-          const isChecked = selectedSet.has(nama.toLowerCase());
-          return `
-            <label
-              class="piket-guru-option"
-              data-nama="${escAttr(nama.toLowerCase())}"
-              style="
-                display:flex;
-                align-items:center;
-                gap:8px;
-                padding:5px 8px;
-                border-radius:8px;
-                cursor:pointer;
-                font-size:0.79rem;
-                background:${isChecked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'};
-                border:1px solid ${isChecked ? accentColor : 'transparent'};
-              "
-            >
-              <input
-                type="checkbox"
-                name="${nameAttr}"
-                value="${escAttr(nama)}"
-                ${isChecked ? 'checked' : ''}
-                style="width:auto;accent-color:${accentColor};cursor:pointer;"
-              />
-              <span style="line-height:1.25;">${nama}</span>
-            </label>
-          `;
-        }).join('')}
+        ${daftarGuru.length === 0
+          ? `<div class="text-muted" style="font-size:0.78rem;padding:6px;">Tidak ada jadwal guru piket pada hari ini.</div>`
+          : daftarGuru.map((nama) => {
+              const isChecked = Array.from(selectedSet).some((sel) => isSamePerson(sel, nama));
+              return `
+                <label
+                  class="piket-guru-option"
+                  data-nama="${escAttr(nama.toLowerCase())}"
+                  style="
+                    display:flex;
+                    align-items:center;
+                    gap:8px;
+                    padding:5px 8px;
+                    border-radius:8px;
+                    cursor:pointer;
+                    font-size:0.79rem;
+                    background:${isChecked ? 'rgba(16,185,129,0.16)' : 'rgba(255,255,255,0.03)'};
+                    border:1px solid ${isChecked ? accentColor : 'transparent'};
+                  "
+                >
+                  <input
+                    type="checkbox"
+                    name="${nameAttr}"
+                    value="${escAttr(nama)}"
+                    ${isChecked ? 'checked' : ''}
+                    ${disabled ? 'disabled' : ''}
+                    style="width:auto;accent-color:${accentColor};cursor:pointer;"
+                  />
+                  <span style="line-height:1.25;">${nama}</span>
+                </label>
+              `;
+            }).join('')}
       </div>
     </div>
   `;
@@ -280,23 +330,32 @@ export function render(container) {
     ? allPiket
     : allPiket.filter((item) => isOwnPiketRecord(item, activeAccount));
 
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const hariIni = new Date().toLocaleDateString('id-ID', { weekday: 'long' });
+  const now = new Date();
+  const todayIso = now.toISOString().slice(0, 10);
+  const hariIni = now.toLocaleDateString('id-ID', { weekday: 'long' });
   const hariKeyUpper = typeof JadwalData.getNamaHariSekarang === 'function'
-    ? JadwalData.getNamaHariSekarang(new Date())
+    ? JadwalData.getNamaHariSekarang(now)
     : 'SENIN';
 
+  // Daftar guru yang HANYA bertugas piket pada hari ini sesuai JADWAL_PIKET_HARIAN
+  const petugasPiketHariIni = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariKeyUpper]) || [];
+  const isPetugasHariIni = cekAkunPiketHariIni(activeAccount, hariKeyUpper);
+  const bolehInputPiket = canViewAll || isPetugasHariIni;
+  const jadwalPiketAkunLainHari = getHariPiketAkun(activeAccount);
+
+  // Semua guru (khusus untuk pilihan Guru Terlambat & Guru Tidak Masuk)
   const semuaGuru = ambilDaftarSemuaGuru();
 
-  // Default petugas piket terpilih: akun yang login + rekan tim piket jadwal hari ini
+  // Default tercentang untuk Petugas Piket Hari Ini:
+  // Jika guru piket login -> otomatis mencentang namanya sendiri (dan bisa centang rekan piket hari ini yang hadir)
+  // Jika Admin/Kepsek -> otomatis mencentang tim piket hari ini
   const defaultPetugasSet = new Set();
-  const accNameClean = String(activeAccount.name || '').trim();
-  if (accNameClean) defaultPetugasSet.add(accNameClean.toLowerCase());
-
-  const jadwalPiketHariIni = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariKeyUpper]) || [];
-  jadwalPiketHariIni.forEach((namaPiket) => {
-    if (namaPiket) defaultPetugasSet.add(namaPiket.trim().toLowerCase());
-  });
+  if (canViewAll) {
+    petugasPiketHariIni.forEach((n) => defaultPetugasSet.add(n));
+  } else if (isPetugasHariIni) {
+    const matchNama = petugasPiketHariIni.find((n) => isSamePerson(n, activeAccount.name || activeAccount.nama));
+    if (matchNama) defaultPetugasSet.add(matchNama);
+  }
 
   container.innerHTML = `
     <div class="module-grid-2">
@@ -307,32 +366,53 @@ export function render(container) {
           <span class="tag-emerald">📅 ${hariIni}, ${todayIso}</span>
         </div>
 
-        <!-- MULTI-PILIH PETUGAS PIKET -->
+        ${!bolehInputPiket ? `
+          <div style="
+            padding:12px 14px;
+            border-radius:12px;
+            background:rgba(244,63,94,0.14);
+            border:1px solid rgba(251,113,133,0.45);
+            color:#fecdd3;
+            font-size:0.82rem;
+            margin-bottom:12px;
+            line-height:1.45;
+          ">
+            <strong>🔒 Akses Input Piket Terkunci Hari Ini (${hariIni})</strong><br/>
+            Akun <strong>${activeAccount.name}</strong> tidak terjadwal piket pada hari <strong>${hariIni}</strong>.
+            ${jadwalPiketAkunLainHari.length > 0
+              ? `Jadwal piket Anda adalah hari: <strong>${jadwalPiketAkunLainHari.join(', ')}</strong>.`
+              : 'Anda tidak terdaftar dalam jadwal piket harian.'}
+          </div>
+        ` : ''}
+
+        <!-- MULTI-PILIH PETUGAS PIKET (HANYA GURU YANG TERJADWAL PIKET HARI INI) -->
         <div class="form-group">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-            <label style="margin:0;">Petugas Piket Hari Ini (Bisa Pilih Beberapa Guru)</label>
+            <label style="margin:0;">Petugas Piket Hari Ini (${hariIni})</label>
             <span class="tag-emerald" id="badge-count-petugas">${defaultPetugasSet.size} Dipilih</span>
           </div>
           ${renderMultiSelectGuruBox({
             boxId: 'box-petugas-piket',
             nameAttr: 'petugasList',
-            semuaGuru,
+            daftarGuru: petugasPiketHariIni,
             selectedSet: defaultPetugasSet,
-            accentColor: '#10b981'
+            accentColor: '#10b981',
+            showSearch: false,
+            disabled: !bolehInputPiket
           })}
           <small class="text-muted" style="font-size:0.72rem;">
-            Centang seluruh guru yang bertugas piket bersama hari ini.
+            Hanya menampilkan guru yang memiliki jadwal piket hari ${hariIni} (bisa pilih beberapa petugas yang hadir).
           </small>
         </div>
 
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="form-group">
             <label>Tanggal Piket</label>
-            <input type="date" name="tanggal" value="${todayIso}" required />
+            <input type="date" name="tanggal" value="${todayIso}" ${canViewAll ? '' : 'readonly'} ${!bolehInputPiket ? 'disabled' : ''} required />
           </div>
           <div class="form-group">
             <label>Jumlah Siswa Terlambat</label>
-            <input type="number" name="keterlambatan" value="0" min="0" required />
+            <input type="number" name="keterlambatan" value="0" min="0" ${!bolehInputPiket ? 'disabled' : ''} required />
           </div>
         </div>
 
@@ -345,9 +425,11 @@ export function render(container) {
           ${renderMultiSelectGuruBox({
             boxId: 'box-guru-terlambat',
             nameAttr: 'guruTerlambatList',
-            semuaGuru,
+            daftarGuru: semuaGuru,
             selectedSet: new Set(),
-            accentColor: '#f59e0b'
+            accentColor: '#f59e0b',
+            showSearch: true,
+            disabled: !bolehInputPiket
           })}
         </div>
 
@@ -360,9 +442,11 @@ export function render(container) {
           ${renderMultiSelectGuruBox({
             boxId: 'box-guru-tidak-masuk',
             nameAttr: 'guruTidakMasukList',
-            semuaGuru,
+            daftarGuru: semuaGuru,
             selectedSet: new Set(),
-            accentColor: '#fb7185'
+            accentColor: '#fb7185',
+            showSearch: true,
+            disabled: !bolehInputPiket
           })}
         </div>
 
@@ -370,19 +454,21 @@ export function render(container) {
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px;">
             <label style="margin:0;">Catatan Kejadian</label>
             <div>
-              <input type="file" id="input-import-word-piket" accept=".docx,.doc,.txt" style="display:none;" />
-              <button type="button" class="btn btn-outline btn-sm" id="btn-trigger-import-word-piket" style="padding:3px 10px;font-size:0.75rem;">
+              <input type="file" id="input-import-word-piket" accept=".docx,.doc,.txt" style="display:none;" ${!bolehInputPiket ? 'disabled' : ''} />
+              <button type="button" class="btn btn-outline btn-sm" id="btn-trigger-import-word-piket" style="padding:3px 10px;font-size:0.75rem;" ${!bolehInputPiket ? 'disabled' : ''}>
                 📄 Import Word (.docx)
               </button>
             </div>
           </div>
-          <textarea name="kejadian" id="piket-textarea-kejadian" rows="4" placeholder="Ketik catatan kejadian harian, atau klik 'Import Word' jika laporan sudah disimpan di file Word..." required></textarea>
+          <textarea name="kejadian" id="piket-textarea-kejadian" rows="4" placeholder="${bolehInputPiket ? "Ketik catatan kejadian harian, atau klik 'Import Word' jika laporan sudah disimpan di file Word..." : 'Input dinonaktifkan karena Anda tidak terjadwal piket hari ini.'}" ${!bolehInputPiket ? 'disabled' : ''} required></textarea>
           <small id="piket-word-status" class="text-muted" style="display:block;margin-top:4px;font-size:0.74rem;">
             Bisa diketik langsung atau di-import dari file Word; hasilnya bisa diunduh dalam format Word.
           </small>
         </div>
 
-        <button type="submit" class="btn btn-primary w-full">Catat Piket</button>
+        <button type="submit" class="btn btn-primary w-full" ${!bolehInputPiket ? 'disabled style="opacity:0.5;cursor:not-allowed;"' : ''}>
+          ${bolehInputPiket ? 'Catat Piket' : '🔒 Tidak Ada Jadwal Piket Hari Ini'}
+        </button>
       </form>
 
       <!-- TABEL BUKU KONTROL PIKET (PRIVAT PER AKUN + ADMIN + KEPSEK) -->
@@ -451,6 +537,39 @@ export function render(container) {
     </div>
   `;
 
+  // Jika Admin/Kepsek mengubah tanggal piket, perbarui pilihan Petugas Piket sesuai hari pada tanggal tersebut
+  const dateInput = container.querySelector('input[name="tanggal"]');
+  if (dateInput && canViewAll) {
+    dateInput.addEventListener('change', () => {
+      if (!dateInput.value) return;
+      const dObj = new Date(`${dateInput.value}T08:00:00`);
+      const hariBaruUpper = typeof JadwalData.getNamaHariSekarang === 'function'
+        ? JadwalData.getNamaHariSekarang(dObj)
+        : 'SENIN';
+      const daftarBaru = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariBaruUpper]) || [];
+      const boxPetugas = container.querySelector('#box-petugas-piket');
+      if (boxPetugas) {
+        const outerGroup = boxPetugas.parentElement;
+        const labelEl = outerGroup?.querySelector('label');
+        if (labelEl) labelEl.textContent = `Petugas Piket (${hariBaruUpper})`;
+        boxPetugas.outerHTML = renderMultiSelectGuruBox({
+          boxId: 'box-petugas-piket',
+          nameAttr: 'petugasList',
+          daftarGuru: daftarBaru,
+          selectedSet: new Set(daftarBaru),
+          accentColor: '#10b981',
+          showSearch: false,
+          disabled: false
+        });
+        const newBox = container.querySelector('#box-petugas-piket');
+        if (newBox) {
+          newBox.addEventListener('change', () => syncMultiBoxUI('box-petugas-piket', 'badge-count-petugas', 'Dipilih', '#10b981'));
+          syncMultiBoxUI('box-petugas-piket', 'badge-count-petugas', 'Dipilih', '#10b981');
+        }
+      }
+    });
+  }
+
   // Filter pencarian cepat pada tiap kotak multi-pilih guru
   container.querySelectorAll('.piket-guru-filter').forEach((inputEl) => {
     inputEl.addEventListener('input', () => {
@@ -501,7 +620,7 @@ export function render(container) {
   const textareaKejadian = container.querySelector('#piket-textarea-kejadian');
   const statusEl = container.querySelector('#piket-word-status');
 
-  if (btnImport && fileInput && textareaKejadian) {
+  if (btnImport && fileInput && textareaKejadian && bolehInputPiket) {
     btnImport.onclick = () => fileInput.click();
     fileInput.onchange = async (e) => {
       const file = e.target.files?.[0];
@@ -543,13 +662,25 @@ export function render(container) {
   if (form) {
     form.onsubmit = (e) => {
       e.preventDefault();
+      if (!bolehInputPiket) {
+        alert(`Anda tidak memiliki jadwal piket pada hari ${hariIni}.`);
+        return;
+      }
+
       const fd = new FormData(e.target);
       const tglInput = String(fd.get('tanggal') || todayIso);
-      const namaHari = tglInput
-        ? new Date(`${tglInput}T08:00:00`).toLocaleDateString('id-ID', { weekday: 'long' })
-        : hariIni;
+      const dObj = tglInput ? new Date(`${tglInput}T08:00:00`) : now;
+      const namaHari = dObj.toLocaleDateString('id-ID', { weekday: 'long' });
+      const hariValidasiUpper = typeof JadwalData.getNamaHariSekarang === 'function'
+        ? JadwalData.getNamaHariSekarang(dObj)
+        : hariKeyUpper;
 
-      const selectedPetugas = fd.getAll('petugasList').map((v) => String(v).trim()).filter(Boolean);
+      const daftarPiketSah = (JadwalData.JADWAL_PIKET_HARIAN && JadwalData.JADWAL_PIKET_HARIAN[hariValidasiUpper]) || [];
+      const selectedPetugas = fd
+        .getAll('petugasList')
+        .map((v) => String(v).trim())
+        .filter((nama) => daftarPiketSah.some((sah) => isSamePerson(sah, nama)));
+
       const selectedTerlambat = fd.getAll('guruTerlambatList').map((v) => String(v).trim()).filter(Boolean);
       const selectedTidakMasuk = fd.getAll('guruTidakMasukList').map((v) => String(v).trim()).filter(Boolean);
 
