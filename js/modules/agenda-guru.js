@@ -9,11 +9,11 @@ export const meta = {
   getBadge: (s) => `${Array.isArray(s?.agendaGuru) ? s.agendaGuru.length : 0} Jurnal`
 };
 
-// Titik koordinat default SMK Plus An-Nuur Kec. Sukarame, Kab. Tasikmalaya & batas radius kelas (meter)
+// Titik koordinat default SMK Plus An-Nuur Kec. Sukarame, Kab. Tasikmalaya & batas radius kelas maksimal 300 meter
 const DEFAULT_SCHOOL_GPS = {
   lat: -7.3519,
   lng: 108.1336,
-  radiusMeter: 150
+  radiusMeter: 300
 };
 const SCHOOL_GPS_STORAGE_KEY = 'smk_annuur_school_gps_v1';
 
@@ -23,10 +23,11 @@ function getSchoolGpsConfig() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (typeof parsed.lat === 'number' && typeof parsed.lng === 'number') {
+        const savedRadius = Number(parsed.radiusMeter) || 300;
         return {
           lat: parsed.lat,
           lng: parsed.lng,
-          radiusMeter: Number(parsed.radiusMeter) || 150
+          radiusMeter: Math.min(savedRadius, 300)
         };
       }
     }
@@ -36,10 +37,11 @@ function getSchoolGpsConfig() {
   return { ...DEFAULT_SCHOOL_GPS };
 }
 
-function saveSchoolGpsConfig(lat, lng, radiusMeter = 150) {
+function saveSchoolGpsConfig(lat, lng, radiusMeter = 300) {
+  const cappedRadius = Math.min(Number(radiusMeter) || 300, 300);
   localStorage.setItem(
     SCHOOL_GPS_STORAGE_KEY,
-    JSON.stringify({ lat: Number(lat), lng: Number(lng), radiusMeter: Number(radiusMeter) || 150 })
+    JSON.stringify({ lat: Number(lat), lng: Number(lng), radiusMeter: cappedRadius })
   );
 }
 
@@ -312,11 +314,12 @@ function unduhMateriSebagaiWord(agendaItem) {
   const docHtml = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:w="urn:schemas-microsoft-com:office:word"
-          xmlns="http://www.w3.org/TR/REC-html40">
+          xmlns="http://www.w3.org/TR/REC-html40"
+          lang="id-ID" dir="ltr">
     <head>
       <meta charset="UTF-8" />
       <style>
-        body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #111; }
+        body { font-family: 'Times New Roman', Times, serif; font-size: 12pt; line-height: 1.5; color: #111; direction: ltr; mso-ansi-language: ID; }
         .kop { text-align: center; border-bottom: 3px double #000; padding-bottom: 8px; margin-bottom: 16px; }
         .kop h2 { margin: 0; font-size: 14pt; text-transform: uppercase; }
         .kop p { margin: 2px 0 0 0; font-size: 10pt; }
@@ -328,7 +331,7 @@ function unduhMateriSebagaiWord(agendaItem) {
         .ttd td { width: 50%; text-align: center; vertical-align: top; }
       </style>
     </head>
-    <body>
+    <body lang="id-ID" dir="ltr">
       <div class="kop">
         <h2>SMK PLUS AN-NUUR KECAMATAN SUKARAME</h2>
         <p>Jurnal &amp; Materi Pembelajaran Guru — Tahun Pelajaran 2026/2027</p>
@@ -479,11 +482,11 @@ export function render(container) {
         <div class="form-group">
           <div class="sub-card" id="box-lock-gps" style="padding:10px 12px;border-color:rgba(56,189,248,0.4);background:rgba(14,165,233,0.08);">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;">
-              <strong style="font-size:0.84rem;color:#38bdf8;">📍 Bukti Lock GPS Lokasi Kelas (Wajib)</strong>
+              <strong style="font-size:0.84rem;color:#38bdf8;">📍 Bukti Lock GPS Lokasi Kelas (Wajib • Maks 300m)</strong>
               <span id="gps-badge-status" class="tag-amber">⏳ Mendeteksi GPS...</span>
             </div>
             <p id="gps-detail-text" class="text-muted" style="font-size:0.77rem;margin:6px 0 8px 0;line-height:1.4;">
-              Mengambil titik koordinat perangkat untuk memverifikasi guru berada di dalam kelas/area SMK Plus An-Nuur...
+              Mengambil titik koordinat perangkat untuk memverifikasi guru berada di dalam kelas/area SMK Plus An-Nuur (radius maksimal 300m)...
             </p>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               <button type="button" class="btn btn-outline btn-sm" id="btn-lock-gps-now" ${formDisabledAttr} style="padding:4px 10px;font-size:0.75rem;">
@@ -613,8 +616,8 @@ export function render(container) {
         const akurasi = Math.round(pos.coords.accuracy || 0);
 
         if (calibratingSchool) {
-          saveSchoolGpsConfig(lat, lng, 500);
-          alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius 500m).`);
+          saveSchoolGpsConfig(lat, lng, 300);
+          alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius maksimal 300m).`);
         }
 
         const schoolCfg = getSchoolGpsConfig();
@@ -643,7 +646,7 @@ export function render(container) {
             badgeGps.textContent = `🟢 Terkunci di Kelas (${jarak} m)`;
           }
           if (detailGps) {
-            detailGps.innerHTML = `Koordinat: <strong>${lat}, ${lng}</strong> • Jarak dari sekolah: <strong>${jarak} meter</strong> (batas ${schoolCfg.radiusMeter}m) • Akurasi ±${akurasi}m • Pukul ${waktuLock} WIB.`;
+            detailGps.innerHTML = `Koordinat: <strong>${lat}, ${lng}</strong> • Jarak dari sekolah: <strong>${jarak} meter</strong> (batas maksimal ${schoolCfg.radiusMeter}m) • Akurasi ±${akurasi}m • Pukul ${waktuLock} WIB.`;
           }
         } else {
           if (boxGps) {
@@ -655,7 +658,7 @@ export function render(container) {
             badgeGps.textContent = `⛔ Di Luar Area Sekolah (${jarak} m)`;
           }
           if (detailGps) {
-            detailGps.innerHTML = `Koordinat terdeteksi: <strong>${lat}, ${lng}</strong> berjarak <strong>${jarak} meter</strong> dari sekolah (melebihi batas radius ${schoolCfg.radiusMeter}m). Pengisian materi hanya diizinkan di dalam kelas/sekolah.`;
+            detailGps.innerHTML = `Koordinat terdeteksi: <strong>${lat}, ${lng}</strong> berjarak <strong>${jarak} meter</strong> dari sekolah (melebihi batas radius maksimal ${schoolCfg.radiusMeter}m). Pengisian materi hanya diizinkan di dalam kelas/sekolah.`;
           }
         }
 
@@ -685,7 +688,7 @@ export function render(container) {
   }
   if (btnSetSchoolGps) {
     btnSetSchoolGps.onclick = () => {
-      if (confirm('Jadikan lokasi GPS Anda saat ini sebagai titik pusat kampus SMK Plus An-Nuur (radius 500 meter)?')) {
+      if (confirm('Jadikan lokasi GPS Anda saat ini sebagai titik pusat kampus SMK Plus An-Nuur (radius maksimal 300 meter)?')) {
         lakukanLockGps(true);
       }
     };
@@ -763,7 +766,7 @@ export function render(container) {
     };
   });
 
-  // Simpan Agenda Mengajar (wajib lulus validasi Jam Mengajar + Lock GPS di Kelas)
+  // Simpan Agenda Mengajar (wajib lulus validasi Jam Mengajar + Lock GPS di Kelas maksimal 300m)
   const form = container.querySelector('#form-agenda');
   if (form) {
     form.onsubmit = (e) => {
@@ -773,7 +776,7 @@ export function render(container) {
         return;
       }
       if (!lockedGpsData || !lockedGpsData.validInClass) {
-        alert('Bukti Lock GPS Kelas belum valid! Pastikan GPS aktif dan Anda berada di dalam area kelas/sekolah (maksimal 150 meter), lalu klik "Lock Lokasi GPS Sekarang".');
+        alert('Bukti Lock GPS Kelas belum valid! Pastikan GPS aktif dan Anda berada di dalam area kelas/sekolah (maksimal 300 meter), lalu klik "Lock Lokasi GPS Sekarang".');
         return;
       }
 

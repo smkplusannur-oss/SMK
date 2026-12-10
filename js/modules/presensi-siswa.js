@@ -35,37 +35,371 @@ function escapeHtml(val) {
     .replace(/>/g, '&gt;');
 }
 
-// Export Excel Presensi 1 Pertemuan (Pertanggal)
+function formatTanggalIndo(rawTgl) {
+  const str = String(rawTgl || '').trim().slice(0, 10);
+  const parts = str.split('-');
+  if (parts.length !== 3) return str || '-';
+  const bulanNama = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+  ];
+  const idx = Number(parts[1]) - 1;
+  if (idx >= 0 && idx < 12) {
+    return `${Number(parts[2])} ${bulanNama[idx]} ${parts[0]}`;
+  }
+  return str;
+}
+
+function getStatusBadgeStyle(statusRaw) {
+  const st = String(statusRaw || 'H').toUpperCase();
+  if (st === 'H' || st === 'HADIR') {
+    return { label: 'Hadir (H)', bg: '#dcfce7', color: '#166534' };
+  }
+  if (st === 'S' || st === 'SAKIT') {
+    return { label: 'Sakit (S)', bg: '#fef3c7', color: '#92400e' };
+  }
+  if (st === 'I' || st === 'IZIN') {
+    return { label: 'Izin (I)', bg: '#e0f2fe', color: '#075985' };
+  }
+  if (st === 'A' || st === 'ALPA') {
+    return { label: 'Alpa (A)', bg: '#ffe4e6', color: '#9f1239' };
+  }
+  if (st === 'B' || st === 'BOLOS') {
+    return { label: 'Bolos (B)', bg: '#f3e8ff', color: '#6b21a8' };
+  }
+  return { label: st, bg: '#f1f5f9', color: '#334155' };
+}
+
+function hitungStatistikDetail(details, fallbackTotal = 0, fallbackHadir = 0) {
+  const stat = { H: 0, S: 0, I: 0, A: 0, B: 0 };
+  if (Array.isArray(details) && details.length > 0) {
+    details.forEach((d) => {
+      const code = String(d.status || 'H').toUpperCase().charAt(0);
+      if (stat[code] !== undefined) stat[code] += 1;
+    });
+  } else {
+    stat.H = Number(fallbackHadir) || 0;
+  }
+  const total = Array.isArray(details) && details.length > 0 ? details.length : Number(fallbackTotal) || stat.H;
+  const persen = total > 0 ? Math.round((stat.H / total) * 100) : 0;
+  return { ...stat, total, persen };
+}
+
+// =========================================================================
+// 1. DOWNLOAD LAPORAN PRESENSI PERTEMUAN KE MICROSOFT WORD (.DOC) PROFESIONAL
+// =========================================================================
+function downloadPresensiWord(record) {
+  const details = Array.isArray(record.detailSiswa) ? record.detailSiswa : [];
+  const tglIndo = formatTanggalIndo(record.tanggal);
+  const stat = hitungStatistikDetail(details, record.total, record.hadir);
+
+  const rowsHtml = details.length > 0
+    ? details.map((d, idx) => {
+        const badge = getStatusBadgeStyle(d.status);
+        const rowBg = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        return `
+          <tr style="background:${rowBg};">
+            <td align="center" style="border:1px solid #475569;padding:5px 6px;">${idx + 1}</td>
+            <td style="border:1px solid #475569;padding:5px 8px;">${escapeHtml(d.nama)}</td>
+            <td align="center" style="border:1px solid #475569;padding:5px 6px;">${escapeHtml(d.jk || '-')}</td>
+            <td align="center" style="border:1px solid #475569;padding:5px 8px;background:${badge.bg};color:${badge.color};font-weight:bold;">
+              ${escapeHtml(badge.label)}
+            </td>
+          </tr>`;
+      }).join('')
+    : `<tr><td colspan="4" style="border:1px solid #475569;padding:8px;">${escapeHtml(record.detailAbsen || 'Semua siswa hadir')}</td></tr>`;
+
+  const docHtml = `
+    <html xmlns:o="urn:schemas-microsoft-com:office:office"
+          xmlns:w="urn:schemas-microsoft-com:office:word"
+          xmlns="http://www.w3.org/TR/REC-html40"
+          lang="id-ID" dir="ltr">
+    <head>
+      <meta charset="UTF-8" />
+      <style>
+        @page { size: A4; margin: 1.6cm 1.8cm; }
+        body {
+          font-family: 'Times New Roman', Times, serif;
+          font-size: 11pt;
+          line-height: 1.4;
+          color: #0f172a;
+          direction: ltr;
+          unicode-bidi: embed;
+          mso-ansi-language: ID;
+        }
+        table, td, th, p, div, h2, h3, span {
+          direction: ltr;
+          unicode-bidi: embed;
+          mso-ansi-language: ID;
+        }
+        .kop {
+          text-align: center;
+          border-bottom: 3px double #0f5132;
+          padding-bottom: 8px;
+          margin-bottom: 14px;
+        }
+        .kop .yayasan {
+          font-size: 10pt;
+          font-weight: bold;
+          letter-spacing: 0.5px;
+          color: #0f5132;
+          margin: 0;
+        }
+        .kop h2 {
+          margin: 2px 0;
+          font-size: 14pt;
+          text-transform: uppercase;
+          color: #000000;
+        }
+        .kop .alamat {
+          margin: 0;
+          font-size: 9.5pt;
+          color: #334155;
+        }
+        .judul-box {
+          text-align: center;
+          margin: 12px 0 14px 0;
+        }
+        .judul-box h3 {
+          margin: 0;
+          font-size: 12.5pt;
+          text-decoration: underline;
+          text-transform: uppercase;
+        }
+        .judul-box p {
+          margin: 2px 0 0 0;
+          font-size: 10pt;
+          color: #475569;
+        }
+        table.meta {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 14px;
+          background: #f8fafc;
+        }
+        table.meta td {
+          padding: 5px 8px;
+          border: 1px solid #cbd5e1;
+          font-size: 10.5pt;
+        }
+        table.daftar {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 14px;
+          font-size: 10.5pt;
+        }
+        table.daftar th {
+          background-color: #0f5132;
+          color: #ffffff;
+          border: 1px solid #0f5132;
+          padding: 7px 8px;
+          text-align: center;
+          font-weight: bold;
+        }
+        table.rekap-ringkas {
+          width: 100%;
+          border-collapse: collapse;
+          margin-bottom: 18px;
+          text-align: center;
+        }
+        table.rekap-ringkas th {
+          background: #e2e8f0;
+          border: 1px solid #64748b;
+          padding: 5px;
+          font-size: 9.5pt;
+        }
+        table.rekap-ringkas td {
+          border: 1px solid #64748b;
+          padding: 6px;
+          font-size: 11pt;
+          font-weight: bold;
+        }
+        table.ttd {
+          width: 100%;
+          margin-top: 22px;
+          font-size: 10.5pt;
+        }
+        table.ttd td {
+          width: 50%;
+          text-align: center;
+          vertical-align: top;
+        }
+      </style>
+    </head>
+    <body lang="id-ID" dir="ltr">
+      <div class="kop">
+        <p class="yayasan">YAYASAN PENDIDIKAN ISLAM AN-NUUR</p>
+        <h2>SMK PLUS AN-NUUR KECAMATAN SUKARAME</h2>
+        <p class="alamat">Kecamatan Sukarame, Kabupaten Tasikmalaya • Tahun Pelajaran 2026/2027</p>
+      </div>
+
+      <div class="judul-box">
+        <h3>LAPORAN PRESENSI KEHADIRAN SISWA</h3>
+        <p>Rekapitulasi Kehadiran Peserta Didik Per Pertemuan Pembelajaran</p>
+      </div>
+
+      <table class="meta">
+        <tr>
+          <td width="18%"><strong>Kelas</strong></td>
+          <td width="32%">: ${escapeHtml(record.kelas || '-')}</td>
+          <td width="20%"><strong>Hari / Tanggal</strong></td>
+          <td width="30%">: ${escapeHtml(tglIndo)}</td>
+        </tr>
+        <tr>
+          <td><strong>Mata Pelajaran</strong></td>
+          <td>: ${escapeHtml(record.mapel || '-')}</td>
+          <td><strong>Jam Pelajaran</strong></td>
+          <td>: ${escapeHtml(record.jam || '-')}</td>
+        </tr>
+        <tr>
+          <td><strong>Guru Pengampu</strong></td>
+          <td colspan="3">: ${escapeHtml(record.guru || '-')}</td>
+        </tr>
+      </table>
+
+      <table class="daftar">
+        <thead>
+          <tr>
+            <th width="42">No</th>
+            <th>Nama Lengkap Siswa</th>
+            <th width="55">L / P</th>
+            <th width="135">Status Kehadiran</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${rowsHtml}
+        </tbody>
+      </table>
+
+      <table class="rekap-ringkas">
+        <thead>
+          <tr>
+            <th>Total Siswa</th>
+            <th style="background:#dcfce7;color:#166534;">Hadir (H)</th>
+            <th style="background:#fef3c7;color:#92400e;">Sakit (S)</th>
+            <th style="background:#e0f2fe;color:#075985;">Izin (I)</th>
+            <th style="background:#ffe4e6;color:#9f1239;">Alpa (A)</th>
+            <th style="background:#f3e8ff;color:#6b21a8;">Bolos (B)</th>
+            <th>Persentase Hadir</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>${stat.total}</td>
+            <td style="color:#166534;">${stat.H}</td>
+            <td style="color:#92400e;">${stat.S}</td>
+            <td style="color:#075985;">${stat.I}</td>
+            <td style="color:#9f1239;">${stat.A}</td>
+            <td style="color:#6b21a8;">${stat.B}</td>
+            <td>${stat.persen}%</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <table class="ttd">
+        <tr>
+          <td>
+            Mengetahui,<br/>
+            Wakasek Bidang Kurikulum<br/><br/><br/><br/>
+            <u><strong>A. Rahman Setia Nugraha, S.Pd</strong></u>
+          </td>
+          <td>
+            Sukarame, ${escapeHtml(tglIndo)}<br/>
+            Guru Mata Pelajaran<br/><br/><br/><br/>
+            <u><strong>${escapeHtml(record.guru || '-')}</strong></u>
+          </td>
+        </tr>
+      </table>
+    </body>
+    </html>
+  `;
+
+  const blob = new Blob(['\ufeff', docHtml], { type: 'application/msword;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const safeKelas = String(record.kelas || 'Kelas').replace(/\s+/g, '_');
+  const safeTgl = String(record.tanggal || 'Tanggal').replace(/[^0-9-]/g, '');
+  a.href = url;
+  a.download = `Laporan_Presensi_${safeKelas}_${safeTgl}.doc`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+// =========================================================================
+// 2. EXPORT EXCEL PRESENSI 1 PERTEMUAN (PERTANGGAL) YANG RAPI
+// =========================================================================
 function exportExcelPertanggal(record) {
   const details = Array.isArray(record.detailSiswa) ? record.detailSiswa : [];
+  const tglIndo = formatTanggalIndo(record.tanggal);
+  const stat = hitungStatistikDetail(details, record.total, record.hadir);
+
   const rowsHtml = details.length > 0
-    ? details.map((d, idx) => `
-        <tr>
-          <td align="center">${idx + 1}</td>
-          <td>${escapeHtml(d.nama)}</td>
-          <td align="center">${escapeHtml(d.jk || '-')}</td>
-          <td align="center"><strong>${escapeHtml(d.status)}</strong></td>
-        </tr>`).join('')
-    : `<tr><td colspan="4">${escapeHtml(record.detailAbsen || 'Semua siswa hadir')}</td></tr>`;
+    ? details.map((d, idx) => {
+        const badge = getStatusBadgeStyle(d.status);
+        const bgRow = idx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        return `
+          <tr style="background:${bgRow};">
+            <td align="center" style="border:1px solid #64748b;padding:5px;">${idx + 1}</td>
+            <td style="border:1px solid #64748b;padding:5px 8px;">${escapeHtml(d.nama)}</td>
+            <td align="center" style="border:1px solid #64748b;padding:5px;">${escapeHtml(d.jk || '-')}</td>
+            <td align="center" style="border:1px solid #64748b;padding:5px;background:${badge.bg};color:${badge.color};font-weight:bold;">
+              ${escapeHtml(badge.label)}
+            </td>
+          </tr>`;
+      }).join('')
+    : `<tr><td colspan="4" style="border:1px solid #64748b;padding:6px;">${escapeHtml(record.detailAbsen || 'Semua siswa hadir')}</td></tr>`;
 
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:x="urn:schemas-microsoft-com:office:excel"
           xmlns="http://www.w3.org/TR/REC-html40">
-    <head><meta charset="UTF-8" /></head>
+    <head>
+      <meta charset="UTF-8" />
+      <style>
+        body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+        table { border-collapse: collapse; }
+      </style>
+    </head>
     <body>
-      <h3>REKAP PRESENSI SISWA — SMK PLUS AN-NUUR KECAMATAN SUKARAME</h3>
-      <p><strong>Tanggal:</strong> ${escapeHtml(record.tanggal)} | <strong>Kelas:</strong> ${escapeHtml(record.kelas)} | <strong>Mapel:</strong> ${escapeHtml(record.mapel)} | <strong>Jam:</strong> ${escapeHtml(record.jam || '-')} | <strong>Guru:</strong> ${escapeHtml(record.guru)}</p>
-      <table border="1" cellspacing="0" cellpadding="5">
+      <table>
+        <tr><td colspan="4" align="center" style="font-size:13pt;font-weight:bold;color:#0f5132;">SMK PLUS AN-NUUR KECAMATAN SUKARAME</td></tr>
+        <tr><td colspan="4" align="center" style="font-size:11pt;font-weight:bold;border-bottom:2px solid #0f5132;padding-bottom:6px;">REKAP PRESENSI KEHADIRAN SISWA PER PERTEMUAN</td></tr>
+        <tr><td colspan="4"></td></tr>
+        <tr>
+          <td><strong>Kelas</strong></td>
+          <td>: ${escapeHtml(record.kelas)}</td>
+          <td><strong>Tanggal</strong></td>
+          <td>: ${escapeHtml(tglIndo)}</td>
+        </tr>
+        <tr>
+          <td><strong>Mata Pelajaran</strong></td>
+          <td>: ${escapeHtml(record.mapel)}</td>
+          <td><strong>Jam Ke</strong></td>
+          <td>: ${escapeHtml(record.jam || '-')}</td>
+        </tr>
+        <tr>
+          <td><strong>Guru Pengampu</strong></td>
+          <td colspan="3">: ${escapeHtml(record.guru)}</td>
+        </tr>
+        <tr><td colspan="4"></td></tr>
         <thead>
-          <tr style="background:#0f5132;color:#ffffff;">
-            <th>No</th>
-            <th>Nama Siswa</th>
-            <th>L/P</th>
-            <th>Status Kehadiran</th>
+          <tr style="background:#0f5132;color:#ffffff;font-weight:bold;">
+            <th width="45" style="border:1px solid #0f5132;padding:6px;">No</th>
+            <th width="270" style="border:1px solid #0f5132;padding:6px;">Nama Siswa</th>
+            <th width="55" style="border:1px solid #0f5132;padding:6px;">L/P</th>
+            <th width="140" style="border:1px solid #0f5132;padding:6px;">Status Kehadiran</th>
           </tr>
         </thead>
-        <tbody>${rowsHtml}</tbody>
+        <tbody>
+          ${rowsHtml}
+          <tr style="background:#e2e8f0;font-weight:bold;">
+            <td colspan="4" style="border:1px solid #64748b;padding:6px;">
+              Ringkasan: Total ${stat.total} Siswa | Hadir: ${stat.H} | Sakit: ${stat.S} | Izin: ${stat.I} | Alpa: ${stat.A} | Bolos: ${stat.B} (${stat.persen}% Hadir)
+            </td>
+          </tr>
+        </tbody>
       </table>
     </body>
     </html>
@@ -84,7 +418,9 @@ function exportExcelPertanggal(record) {
   URL.revokeObjectURL(url);
 }
 
-// Export Excel Rekap Bulanan Akumulasi H / S / I / A / B per Kelas
+// =========================================================================
+// 3. EXPORT EXCEL REKAP BULANAN AKUMULASI H / S / I / A / B PER KELAS
+// =========================================================================
 function exportExcelBulanan(kelasKode, bulanYm) {
   const s = getState();
   const targetKelas = String(kelasKode || '').trim().toUpperCase();
@@ -128,40 +464,58 @@ function exportExcelBulanan(kelasKode, bulanYm) {
   });
 
   const rows = Array.from(rekapMap.values());
-  const rowsHtml = rows.map((r, i) => `
-    <tr>
-      <td align="center">${i + 1}</td>
-      <td>${escapeHtml(r.nama)}</td>
-      <td align="center">${escapeHtml(r.jk)}</td>
-      <td align="center">${r.H}</td>
-      <td align="center">${r.S}</td>
-      <td align="center">${r.I}</td>
-      <td align="center">${r.A}</td>
-      <td align="center">${r.B}</td>
-      <td align="center"><strong>${r.H + r.S + r.I + r.A + r.B}</strong></td>
-    </tr>
-  `).join('');
+  const rowsHtml = rows.map((r, i) => {
+    const tot = r.H + r.S + r.I + r.A + r.B;
+    const persen = tot > 0 ? `${Math.round((r.H / tot) * 100)}%` : '0%';
+    const bg = i % 2 === 1 ? '#f8fafc' : '#ffffff';
+    return `
+      <tr style="background:${bg};">
+        <td align="center" style="border:1px solid #64748b;padding:5px;">${i + 1}</td>
+        <td style="border:1px solid #64748b;padding:5px 8px;">${escapeHtml(r.nama)}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;">${escapeHtml(r.jk)}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;background:#dcfce7;color:#166534;font-weight:bold;">${r.H}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;">${r.S}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;">${r.I}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;">${r.A}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;">${r.B}</td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;"><strong>${tot}</strong></td>
+        <td align="center" style="border:1px solid #64748b;padding:5px;"><strong>${persen}</strong></td>
+      </tr>
+    `;
+  }).join('');
 
   const html = `
     <html xmlns:o="urn:schemas-microsoft-com:office:office"
           xmlns:x="urn:schemas-microsoft-com:office:excel"
           xmlns="http://www.w3.org/TR/REC-html40">
-    <head><meta charset="UTF-8" /></head>
+    <head>
+      <meta charset="UTF-8" />
+      <style>
+        body { font-family: Calibri, Arial, sans-serif; font-size: 11pt; }
+        table { border-collapse: collapse; }
+      </style>
+    </head>
     <body>
-      <h3>REKAPITULASI KEHADIRAN BULANAN SISWA — SMK PLUS AN-NUUR</h3>
-      <p><strong>Kelas:</strong> ${escapeHtml(targetKelas)} | <strong>Bulan:</strong> ${escapeHtml(bulanYm || 'Semua')} | <strong>Total Pertemuan Tercatat:</strong> ${sesiBulanIni.length}</p>
-      <table border="1" cellspacing="0" cellpadding="5">
+      <table>
+        <tr><td colspan="10" align="center" style="font-size:13pt;font-weight:bold;color:#0f5132;">SMK PLUS AN-NUUR KECAMATAN SUKARAME</td></tr>
+        <tr><td colspan="10" align="center" style="font-size:11pt;font-weight:bold;border-bottom:2px solid #0f5132;padding-bottom:6px;">REKAPITULASI KEHADIRAN BULANAN SISWA</td></tr>
+        <tr><td colspan="10"></td></tr>
+        <tr>
+          <td colspan="10"><strong>Kelas:</strong> ${escapeHtml(targetKelas)} &nbsp;|&nbsp; <strong>Periode Bulan:</strong> ${escapeHtml(bulanYm || 'Semua')} &nbsp;|&nbsp; <strong>Total Pertemuan Tercatat:</strong> ${sesiBulanIni.length} Sesi</td>
+        </tr>
+        <tr><td colspan="10"></td></tr>
         <thead>
-          <tr style="background:#0f5132;color:#ffffff;">
-            <th>No</th>
-            <th>Nama Siswa</th>
-            <th>L/P</th>
-            <th>Hadir (H)</th>
-            <th>Sakit (S)</th>
-            <th>Izin (I)</th>
-            <th>Alpa (A)</th>
-            <th>Bolos (B)</th>
-            <th>Total Sesi</th>
+          <tr style="background:#0f5132;color:#ffffff;font-weight:bold;">
+            <th width="40" style="border:1px solid #0f5132;padding:6px;">No</th>
+            <th width="250" style="border:1px solid #0f5132;padding:6px;">Nama Siswa</th>
+            <th width="45" style="border:1px solid #0f5132;padding:6px;">L/P</th>
+            <th width="65" style="border:1px solid #0f5132;padding:6px;">Hadir (H)</th>
+            <th width="65" style="border:1px solid #0f5132;padding:6px;">Sakit (S)</th>
+            <th width="65" style="border:1px solid #0f5132;padding:6px;">Izin (I)</th>
+            <th width="65" style="border:1px solid #0f5132;padding:6px;">Alpa (A)</th>
+            <th width="65" style="border:1px solid #0f5132;padding:6px;">Bolos (B)</th>
+            <th width="75" style="border:1px solid #0f5132;padding:6px;">Total Sesi</th>
+            <th width="75" style="border:1px solid #0f5132;padding:6px;">% Hadir</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
@@ -216,7 +570,6 @@ export function render(container) {
     ? JadwalData.DAFTAR_KELAS
     : ['X OTO', 'X TKJ A', 'X TKJ B', 'X LPKC', 'X BD A', 'X BD B', 'XI TKJ B'];
 
-  // Susun opsi kelas mengajar guru hari ini atau semua kelas jika Admin/Kepsek
   const sesiGuruOptions = [];
   const seenKeys = new Set();
   [...jadwalInfo.sedangBerlangsung, ...jadwalInfo.semuaSesiHariIni].forEach((sesi) => {
@@ -258,7 +611,6 @@ export function render(container) {
 
   initStatusSiswa(selectedOption.kelas);
 
-  // SUSUNAN VERTIKAL ATAS–BAWAH AGAR LEGA & MUDAH MENGABSEN
   container.innerHTML = `
     <div style="display:flex;flex-direction:column;gap:20px;">
 
@@ -410,7 +762,7 @@ export function render(container) {
                 <th>Kelas &amp; Mapel</th>
                 <th>H / Total</th>
                 <th>Daftar Nama &amp; Status Siswa</th>
-                <th>Export</th>
+                <th>Unduh Laporan</th>
               </tr>
             </thead>
             <tbody>
@@ -434,9 +786,14 @@ export function render(container) {
                       <div style="font-size:0.8rem;line-height:1.45;">${escapeHtml(p.detailAbsen || 'Semua Siswa Hadir')}</div>
                     </td>
                     <td>
-                      <button type="button" class="btn btn-outline btn-sm btn-export-pertanggal" data-pidx="${idx}" style="white-space:nowrap;padding:4px 10px;font-size:0.75rem;">
-                        📥 Pertanggal
-                      </button>
+                      <div style="display:flex;flex-direction:column;gap:5px;">
+                        <button type="button" class="btn btn-outline btn-sm btn-download-word-presensi" data-pidx="${idx}" style="white-space:nowrap;padding:4px 10px;font-size:0.75rem;">
+                          📄 Laporan Word
+                        </button>
+                        <button type="button" class="btn btn-outline btn-sm btn-export-pertanggal" data-pidx="${idx}" style="white-space:nowrap;padding:4px 10px;font-size:0.75rem;">
+                          📥 Excel Pertanggal
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 `).join('')}
@@ -543,7 +900,6 @@ export function render(container) {
 
   renderDaftarSiswaTable();
 
-  // Event ganti kelas/sesi
   const selectSesi = container.querySelector('#presensi-select-sesi');
   if (selectSesi) {
     selectSesi.onchange = () => {
@@ -571,7 +927,6 @@ export function render(container) {
     };
   }
 
-  // Event Tandai Semua Hadir
   const btnSemuaHadir = container.querySelector('#btn-tandai-semua-hadir');
   if (btnSemuaHadir) {
     btnSemuaHadir.onclick = () => {
@@ -581,7 +936,6 @@ export function render(container) {
     };
   }
 
-  // Event Simpan Presensi ke Google Sheets
   if (btnSimpan) {
     btnSimpan.onclick = () => {
       if (!bolehAbsen) return;
@@ -625,7 +979,15 @@ export function render(container) {
     };
   }
 
-  // Event Export Pertanggal
+  // Event Unduh Laporan Word
+  container.querySelectorAll('.btn-download-word-presensi').forEach((btn) => {
+    btn.onclick = () => {
+      const rec = daftarPresensi[Number(btn.dataset.pidx)];
+      if (rec) downloadPresensiWord(rec);
+    };
+  });
+
+  // Event Export Excel Pertanggal
   container.querySelectorAll('.btn-export-pertanggal').forEach((btn) => {
     btn.onclick = () => {
       const rec = daftarPresensi[Number(btn.dataset.pidx)];
@@ -633,7 +995,7 @@ export function render(container) {
     };
   });
 
-  // Event Export Bulanan
+  // Event Export Excel Bulanan
   const btnExportBulanan = container.querySelector('#btn-export-bulanan');
   if (btnExportBulanan) {
     btnExportBulanan.onclick = () => {
