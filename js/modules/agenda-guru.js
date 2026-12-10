@@ -613,8 +613,8 @@ export function render(container) {
         const akurasi = Math.round(pos.coords.accuracy || 0);
 
         if (calibratingSchool) {
-          saveSchoolGpsConfig(lat, lng, 150);
-          alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius 150m).`);
+          saveSchoolGpsConfig(lat, lng, 500);
+          alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius 500m).`);
         }
 
         const schoolCfg = getSchoolGpsConfig();
