@@ -186,13 +186,14 @@ export const JADWAL_MATRIKS = {
   }
 };
 
+// Jadwal Piket Harian Resmi SMK Plus An-Nuur
 export const JADWAL_PIKET_HARIAN = {
-  SENIN: ['Lia Narliani, S.Sos', 'Faturrahman, S.Pd', 'Saepul Bahri, S.Pd', 'Ai Lisda, S.Pd', 'Rani Andriani, S.Pd'],
-  SELASA: ['KIKI. SE', 'Nuryanti Lestari, S.Pd', 'Nurul Hasanah, S.Pd', 'Ajat Sudrajat, S.Pd', 'M. Ihsan, S.Pd'],
-  RABU: ['A. Rahman Setia Nugraha, S.Pd', 'Anggi Rahmat G, S.Pd', 'Purkonudin, ST', 'Erik Irawan, S.Pd', 'Anggi Laksani S, S.Pd'],
-  KAMIS: ['Eliani, AM.KEB.,SKM', 'Ayi Darwis, ST', 'M. Yusuf Rahmatillah, ST', 'M. Ikbal Fadilah', 'M. Denden, SE'],
-  JUMAT: ['Uuh Ulfah Adawiyah, S.Tr.Keb', 'Resa Hasna A, S.Kep', 'H. Asraf N, S.Sos', 'Neli Fitriani, SE', 'Adilah, S.Pd'],
-  SABTU: ['H. Herman', 'Hj. Mutiara Zulfa, S.Mi', 'Siti Fatimah, S.Bns', 'Neng Ayi M, S.Pd', 'M. Roby, S.Pd', 'Hj. Sofa, S.Pd']
+  SENIN: ['Erik Irawan, S.Pd', 'Anggi Rahmat G, S.Pd', 'Eliani, AM.KEB.,SKM', 'Ai Lisda, S.Pd'],
+  SELASA: ['Purkonudin, ST', 'Ajat Sudrajat, S.Pd', 'Faturrahman, S.Pd'],
+  RABU: ['A. Rahman Setia Nugraha, S.Pd', 'M. Yusuf Rahmatillah, ST', 'Resa Hasna A, S.Kep'],
+  KAMIS: ['Nuryanti Lestari, S.Pd', 'Ayi Darwis, ST', 'KIKI. SE', 'Neli Fitriani, SE'],
+  JUMAT: ['Lia Narliani, S.Sos', 'Anggi Laksani S, S.Pd'],
+  SABTU: ['Saepul Bahri, S.Pd', 'Nurul Hasanah, S.Pd', 'M. Ihsan, S.Pd', 'Uuh Ulfah Adawiyah, S.Tr.Keb']
 };
 
 // =========================================================================

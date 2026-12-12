@@ -485,8 +485,8 @@ export function render(container) {
               <strong style="font-size:0.84rem;color:#38bdf8;">📍 Bukti Lock GPS Lokasi Kelas (Wajib • Maks 300m)</strong>
               <span id="gps-badge-status" class="tag-amber">⏳ Mendeteksi GPS...</span>
             </div>
-            <p id="gps-detail-text" class="text-muted" style="font-size:0.77rem;margin:6px 0 8px 0;line-height:1.4;">
-              Mengambil titik koordinat perangkat untuk memverifikasi guru berada di dalam kelas/area SMK Plus An-Nuur (radius maksimal 300m)...
+            <p id="gps-detail-text" class="text-muted" style="font-size:0.77rem;margin:6px 0 8px 0;line-height:1.45;">
+              Klik tombol <strong>"Lock Lokasi GPS Sekarang"</strong> di bawah dan pilih <strong>Izinkan (Allow)</strong> saat browser meminta akses lokasi.
             </p>
             <div style="display:flex;flex-wrap:wrap;gap:6px;">
               <button type="button" class="btn btn-outline btn-sm" id="btn-lock-gps-now" ${formDisabledAttr} style="padding:4px 10px;font-size:0.75rem;">
@@ -587,7 +587,93 @@ export function render(container) {
     }
   }
 
-  function lakukanLockGps(calibratingSchool = false) {
+  function handleGpsSuccess(pos, calibratingSchool = false) {
+    const lat = Number(pos.coords.latitude.toFixed(6));
+    const lng = Number(pos.coords.longitude.toFixed(6));
+    const akurasi = Math.round(pos.coords.accuracy || 0);
+
+    if (calibratingSchool) {
+      saveSchoolGpsConfig(lat, lng, 300);
+      alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius maksimal 300m).`);
+    }
+
+    const schoolCfg = getSchoolGpsConfig();
+    const jarak = hitungJarakMeter(lat, lng, schoolCfg.lat, schoolCfg.lng);
+    const validInClass = jarak <= schoolCfg.radiusMeter;
+    const waktuLock = new Date().toTimeString().slice(0, 8);
+
+    lockedGpsData = {
+      lat,
+      lng,
+      koordinat: `${lat}, ${lng}`,
+      akurasi,
+      jarak,
+      radiusMax: schoolCfg.radiusMeter,
+      waktu: waktuLock,
+      validInClass
+    };
+
+    if (validInClass) {
+      if (boxGps) {
+        boxGps.style.borderColor = 'rgba(52,211,153,0.55)';
+        boxGps.style.background = 'rgba(16,185,129,0.10)';
+      }
+      if (badgeGps) {
+        badgeGps.className = 'tag-emerald';
+        badgeGps.textContent = `🟢 Terkunci di Kelas (${jarak} m)`;
+      }
+      if (detailGps) {
+        detailGps.innerHTML = `Koordinat: <strong>${lat}, ${lng}</strong> • Jarak dari sekolah: <strong>${jarak} meter</strong> (batas maksimal ${schoolCfg.radiusMeter}m) • Akurasi ±${akurasi}m • Pukul ${waktuLock} WIB.`;
+      }
+    } else {
+      if (boxGps) {
+        boxGps.style.borderColor = 'rgba(251,113,133,0.55)';
+        boxGps.style.background = 'rgba(244,63,94,0.10)';
+      }
+      if (badgeGps) {
+        badgeGps.className = 'tag-amber';
+        badgeGps.textContent = `⛔ Di Luar Area Sekolah (${jarak} m)`;
+      }
+      if (detailGps) {
+        detailGps.innerHTML = `Koordinat terdeteksi: <strong>${lat}, ${lng}</strong> berjarak <strong>${jarak} meter</strong> dari sekolah (melebihi batas radius maksimal ${schoolCfg.radiusMeter}m). Pengisian materi hanya diizinkan di dalam kelas/sekolah.`;
+      }
+    }
+
+    updateSubmitButtonByGps();
+  }
+
+  function handleGpsError(err) {
+    lockedGpsData = null;
+    if (boxGps) {
+      boxGps.style.borderColor = 'rgba(251,191,36,0.55)';
+      boxGps.style.background = 'rgba(245,158,11,0.10)';
+    }
+
+    const isSecureContextOk = window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1';
+    let panduan = '';
+
+    if (!isSecureContextOk) {
+      panduan = 'Alamat situs belum menggunakan HTTPS. Browser memblokir GPS pada koneksi HTTP biasa.';
+    } else if (err && err.code === 1) {
+      panduan =
+        'Izin Lokasi sedang diblokir oleh browser/HP Anda. <strong>Cara memperbaiki:</strong> Klik ikon <strong>Gembok / Setelan Situs</strong> di sebelah kiri bilah alamat URL browser → pilih <strong>Izin / Permissions</strong> → ubah <strong>Lokasi (Location)</strong> menjadi <strong>Izinkan (Allow)</strong>, lalu klik <strong>"Lock Lokasi GPS Sekarang"</strong>.';
+    } else if (err && err.code === 2) {
+      panduan = 'Sinyal GPS perangkat tidak tersedia. Pastikan fitur <strong>Lokasi / GPS</strong> di panel cepat HP sudah dinyalakan, lalu coba lagi.';
+    } else {
+      panduan = 'Waktu pencarian GPS habis. Pastikan GPS HP aktif dan berada di area dengan sinyal baik, lalu klik <strong>"Lock Lokasi GPS Sekarang"</strong>.';
+    }
+
+    if (badgeGps) {
+      badgeGps.className = 'tag-amber';
+      badgeGps.textContent = err && err.code === 1 ? '⚠️ Izin Lokasi Diblokir Browser' : '⚠️ GPS Belum Terkunci';
+    }
+    if (detailGps) {
+      detailGps.innerHTML = `${panduan}`;
+    }
+    updateSubmitButtonByGps();
+  }
+
+  async function lakukanLockGps(calibratingSchool = false, isAutoInit = false) {
     if (!navigator.geolocation) {
       if (badgeGps) {
         badgeGps.className = 'tag-amber';
@@ -601,103 +687,71 @@ export function render(container) {
       return;
     }
 
+    // Cek status izin browser terlebih dahulu agar tidak memicu penolakan otomatis tanpa interaksi klik
+    if (isAutoInit && navigator.permissions && typeof navigator.permissions.query === 'function') {
+      try {
+        const perm = await navigator.permissions.query({ name: 'geolocation' });
+        if (perm.state === 'prompt') {
+          if (badgeGps) {
+            badgeGps.className = 'tag-amber';
+            badgeGps.textContent = '📍 Menunggu Klik Lock GPS';
+          }
+          if (detailGps) {
+            detailGps.innerHTML = 'Silakan klik tombol <strong>"Lock Lokasi GPS Sekarang"</strong> lalu pilih <strong>Izinkan (Allow)</strong> pada popup browser.';
+          }
+          updateSubmitButtonByGps();
+          return;
+        }
+        if (perm.state === 'denied') {
+          handleGpsError({ code: 1, message: 'User denied Geolocation' });
+          return;
+        }
+      } catch (_) {
+        // Lanjut ke getCurrentPosition jika Permissions API tidak tersedia
+      }
+    }
+
     if (badgeGps) {
       badgeGps.className = 'tag-amber';
       badgeGps.textContent = '⏳ Mengunci GPS...';
     }
     if (detailGps) {
-      detailGps.textContent = 'Sedang membaca satelit GPS perangkat Anda dengan akurasi tinggi...';
+      detailGps.textContent = 'Sedang membaca titik koordinat GPS perangkat Anda...';
     }
 
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lng = Number(pos.coords.longitude.toFixed(6));
-        const akurasi = Math.round(pos.coords.accuracy || 0);
-
-        if (calibratingSchool) {
-          saveSchoolGpsConfig(lat, lng, 300);
-          alert(`Titik pusat GPS SMK Plus An-Nuur berhasil dikalibrasi ke koordinat: ${lat}, ${lng} (Radius maksimal 300m).`);
-        }
-
-        const schoolCfg = getSchoolGpsConfig();
-        const jarak = hitungJarakMeter(lat, lng, schoolCfg.lat, schoolCfg.lng);
-        const validInClass = jarak <= schoolCfg.radiusMeter;
-        const waktuLock = new Date().toTimeString().slice(0, 8);
-
-        lockedGpsData = {
-          lat,
-          lng,
-          koordinat: `${lat}, ${lng}`,
-          akurasi,
-          jarak,
-          radiusMax: schoolCfg.radiusMeter,
-          waktu: waktuLock,
-          validInClass
-        };
-
-        if (validInClass) {
-          if (boxGps) {
-            boxGps.style.borderColor = 'rgba(52,211,153,0.55)';
-            boxGps.style.background = 'rgba(16,185,129,0.10)';
-          }
-          if (badgeGps) {
-            badgeGps.className = 'tag-emerald';
-            badgeGps.textContent = `🟢 Terkunci di Kelas (${jarak} m)`;
-          }
-          if (detailGps) {
-            detailGps.innerHTML = `Koordinat: <strong>${lat}, ${lng}</strong> • Jarak dari sekolah: <strong>${jarak} meter</strong> (batas maksimal ${schoolCfg.radiusMeter}m) • Akurasi ±${akurasi}m • Pukul ${waktuLock} WIB.`;
-          }
+      (pos) => handleGpsSuccess(pos, calibratingSchool),
+      (errHighAcc) => {
+        // Jika akurasi tinggi gagal karena timeout/sinyal dalam ruangan (bukan karena ditolak user), coba mode standar
+        if (errHighAcc && errHighAcc.code !== 1) {
+          navigator.geolocation.getCurrentPosition(
+            (posFallback) => handleGpsSuccess(posFallback, calibratingSchool),
+            (errFinal) => handleGpsError(errFinal),
+            { enableHighAccuracy: false, timeout: 10000, maximumAge: 15000 }
+          );
         } else {
-          if (boxGps) {
-            boxGps.style.borderColor = 'rgba(251,113,133,0.55)';
-            boxGps.style.background = 'rgba(244,63,94,0.10)';
-          }
-          if (badgeGps) {
-            badgeGps.className = 'tag-amber';
-            badgeGps.textContent = `⛔ Di Luar Area Sekolah (${jarak} m)`;
-          }
-          if (detailGps) {
-            detailGps.innerHTML = `Koordinat terdeteksi: <strong>${lat}, ${lng}</strong> berjarak <strong>${jarak} meter</strong> dari sekolah (melebihi batas radius maksimal ${schoolCfg.radiusMeter}m). Pengisian materi hanya diizinkan di dalam kelas/sekolah.`;
-          }
+          handleGpsError(errHighAcc);
         }
-
-        updateSubmitButtonByGps();
-      },
-      (err) => {
-        lockedGpsData = null;
-        if (boxGps) {
-          boxGps.style.borderColor = 'rgba(251,191,36,0.55)';
-          boxGps.style.background = 'rgba(245,158,11,0.10)';
-        }
-        if (badgeGps) {
-          badgeGps.className = 'tag-amber';
-          badgeGps.textContent = '⚠️ Izin GPS Ditolak / Mati';
-        }
-        if (detailGps) {
-          detailGps.textContent = `Gagal mengunci GPS (${err.message}). Aktifkan Lokasi/GPS di HP atau browser Anda lalu klik "Lock Lokasi GPS Sekarang".`;
-        }
-        updateSubmitButtonByGps();
       },
       { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
     );
   }
 
   if (btnLockGps) {
-    btnLockGps.onclick = () => lakukanLockGps(false);
+    btnLockGps.onclick = () => lakukanLockGps(false, false);
   }
   if (btnSetSchoolGps) {
     btnSetSchoolGps.onclick = () => {
       if (confirm('Jadikan lokasi GPS Anda saat ini sebagai titik pusat kampus SMK Plus An-Nuur (radius maksimal 300 meter)?')) {
-        lakukanLockGps(true);
+        lakukanLockGps(true, false);
       }
     };
   }
 
-  // Jalankan auto-lock GPS saat modul dibuka jika jam mengajar aktif
+  // Jalankan pengecekan GPS saat modul dibuka jika jam mengajar aktif
   updateSubmitButtonByGps();
   if (statusJam.bolehInput) {
-    lakukanLockGps(false);
+    lakukanLockGps(false, true);
   } else if (badgeGps && detailGps) {
     badgeGps.textContent = '🔒 Nonaktif (Jam Tutup)';
     detailGps.textContent = 'Lock GPS dinonaktifkan karena di luar jam mengajar.';
